@@ -1,0 +1,162 @@
+import React from 'react';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import * as DocumentPicker from 'expo-document-picker';
+import * as FileSystem from 'expo-file-system';
+import { useFinance } from '../../context/FinanceContext';
+import { useAppTheme, AppTheme } from '../../styles/theme';
+import { getWorkingParsEndpoint } from '../../config/api';
+
+export function FileUpload() {
+    const { loadFiles, darkMode, isDemoMode, setIsDemoMode, clearData, setSelectedTimeframe } = useFinance();
+    const theme = useAppTheme(darkMode === 'on' ? 'dark' : undefined);
+    const styles = getStyles(theme);
+    const [isParsing, setIsParsing] = React.useState(false);
+
+    const handleAddFiles = async () => {
+        try {
+            console.log("Opening document picker...");
+            const result = await DocumentPicker.getDocumentAsync({
+                type: ['*/*'], // Allow all files to prevent simulator graying out issue
+                multiple: false,
+                copyToCacheDirectory: true,
+            });
+
+            if (result.canceled || !result.assets || result.assets.length === 0) {
+                console.log("Document picker cancelled or empty.");
+                return;
+            }
+
+            setIsParsing(true);
+            const asset = result.assets[0]; // Since multiple is false
+            console.log(`Selected file: ${asset.name}`);
+
+            const inputFiles = [];
+            const isPDF = asset.name.toLowerCase().endsWith('.pdf');
+
+            if (isPDF) {
+                // PDF: Send to local Node API server
+                const formData = new FormData();
+                formData.append('file', {
+                    uri: asset.uri,
+                    name: asset.name,
+                    type: 'application/pdf',
+                } as any);
+
+                const endpoint = await getWorkingParsEndpoint();
+                console.log(`Sending ${asset.name} to: ${endpoint}`);
+
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'Content-Type': 'multipart/form-data',
+                    },
+                });
+
+                if (!response.ok) {
+                    const text = await response.text();
+                    console.error("API error response:", text);
+                    throw new Error(`API responded with status ${response.status}: ${text}`);
+                }
+
+                const json = await response.json();
+                console.log("API json response received", json.success, "Transactions:", json.transactions?.length);
+                if (json.success && json.transactions) {
+                    inputFiles.push({
+                        name: asset.name,
+                        parsedTransactions: json.transactions,
+                    });
+                } else {
+                    throw new Error(json.error || 'Unknown API parse error');
+                }
+            } else {
+                // CSV: Read raw text locally
+                console.log("Reading CSV text locally...");
+                const rawText = await FileSystem.readAsStringAsync(asset.uri, { encoding: 'utf8' });
+                inputFiles.push({
+                    name: asset.name,
+                    rawText
+                });
+            }
+
+            if (inputFiles.length > 0) {
+                // If we're in demo mode, clear the demo data first
+                if (isDemoMode) {
+                    await clearData();
+                    setIsDemoMode(false);
+                }
+                console.log('Loading files into context...');
+                await loadFiles(inputFiles, 'card');
+                // Auto-switch to 1Y so all uploaded transactions are visible
+                setSelectedTimeframe('1Y');
+                console.log('Files loaded successfully.');
+            }
+        } catch (err) {
+            console.error("Document picking error:", err);
+            alert("An error occurred while parsing the document.\n\n" + String(err));
+        } finally {
+            setIsParsing(false);
+        }
+    };
+
+    return (
+        <View style={styles.container}>
+            <View style={styles.ribbon}>
+                <View style={styles.pillActive}>
+                    <Text style={styles.pillActiveText}>Spending</Text>
+                </View>
+
+                <TouchableOpacity
+                    style={[styles.pill, isParsing && styles.pillDisabled]}
+                    onPress={handleAddFiles}
+                    disabled={isParsing}
+                >
+                    <Text style={styles.pillText}>
+                        {isParsing ? 'Parsing...' : 'Upload Statements'}
+                    </Text>
+                </TouchableOpacity>
+
+            </View>
+        </View>
+    );
+}
+
+const getStyles = (theme: AppTheme) => StyleSheet.create({
+    container: {
+        alignItems: 'center',
+        paddingVertical: 12,
+        backgroundColor: theme.colors.background,
+    },
+    ribbon: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: theme.colors.surfaceHover,
+        borderRadius: 999,
+        padding: 4,
+    },
+    pillActive: {
+        backgroundColor: theme.colors.background,
+        paddingVertical: 8,
+        paddingHorizontal: 16,
+        borderRadius: 999,
+        ...theme.shadows.sm,
+    },
+    pillActiveText: {
+        color: theme.colors.textPrimary,
+        fontWeight: '600',
+        fontSize: 14,
+    },
+    pill: {
+        paddingVertical: 8,
+        paddingHorizontal: 16,
+        borderRadius: 999,
+    },
+    pillText: {
+        color: theme.colors.textSecondary,
+        fontWeight: '500',
+        fontSize: 14,
+    },
+    pillDisabled: {
+        opacity: 0.5,
+    }
+});
