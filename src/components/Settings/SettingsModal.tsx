@@ -122,6 +122,8 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
                             theme={theme}
                         />
                         <Divider theme={theme} />
+                        <Row label="Demo mode" onPress={handleLoadDemoData} isLink theme={theme} />
+                        <Divider theme={theme} />
                         <Row label="Reset" onPress={handleReset} isLink theme={theme} />
                         <Divider theme={theme} />
                         <Row label="Export" onPress={handleExport} isLink theme={theme} />

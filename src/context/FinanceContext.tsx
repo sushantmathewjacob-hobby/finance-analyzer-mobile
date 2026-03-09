@@ -8,6 +8,7 @@ import { aggregateByMonth } from '../utils/aggregator';
 
 export interface InputFile {
   name: string;
+  size?: number;
   rawText?: string;
   parsedTransactions?: RawTransaction[];
 }
@@ -39,6 +40,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   const [darkMode, setDarkModeState] = useState<'automatic' | 'on'>('automatic');
   const [selectedTimeframe, setSelectedTimeframe] = useState<Timeframe>('MTD');
   const [isDemoMode, setIsDemoMode] = useState(false);
+  const [processedFileSignatures, setProcessedFileSignatures] = useState<string[]>([]);
 
   const setRequireFaceId = useCallback(async (val: boolean) => {
     setRequireFaceIdState(val);
@@ -64,6 +66,12 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
 
         const savedDarkMode = await AsyncStorage.getItem('finance_dark_mode');
         if (savedDarkMode === 'on') setDarkModeState('on');
+
+        const savedDemoMode = await AsyncStorage.getItem('finance_is_demo_mode');
+        if (savedDemoMode === 'true') setIsDemoMode(true);
+
+        const savedSigs = await AsyncStorage.getItem('finance_processed_sigs');
+        if (savedSigs) setProcessedFileSignatures(JSON.parse(savedSigs));
       } catch (e) {
         console.error('Failed to load local data', e);
       } finally {
@@ -80,46 +88,74 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isAppReady) return;
-    if (selectedMonthKey) {
-      AsyncStorage.setItem('finance_selected_month', selectedMonthKey).catch(console.error);
-    } else {
-      AsyncStorage.removeItem('finance_selected_month').catch(console.error);
-    }
-  }, [selectedMonthKey, isAppReady]);
+    AsyncStorage.setItem('finance_is_demo_mode', isDemoMode ? 'true' : 'false').catch(console.error);
+  }, [isDemoMode, isAppReady]);
+
+  useEffect(() => {
+    if (!isAppReady) return;
+    AsyncStorage.setItem('finance_processed_sigs', JSON.stringify(processedFileSignatures)).catch(console.error);
+  }, [processedFileSignatures, isAppReady]);
 
   const loadFiles = useCallback(async (files: InputFile[], accountType: 'card' | 'bank') => {
     if (files.length === 0) return;
 
+    // Strict Demo Isolation: If we're in demo mode, clear everything before adding real data
+    if (isDemoMode) {
+      setMonths([]);
+      setProcessedFileSignatures([]);
+      setIsDemoMode(false);
+    }
+
     setIsLoading(true);
     setError(null);
     try {
-      let allRawTransactions: RawTransaction[] = [];
-      const fileParsers = [];
+      const newSigs: string[] = [];
+      const filesToProcess = files.filter(f => {
+        const sig = `${f.name}_${f.size || 0}`;
+        if (processedFileSignatures.includes(sig)) {
+          console.log(`Skipping duplicate file: ${f.name}`);
+          return false;
+        }
+        newSigs.push(sig);
+        return true;
+      });
 
-      for (const file of files) {
+      if (filesToProcess.length === 0) {
+        setIsLoading(false);
+        return; // All files were duplicates
+      }
+
+      const fileParsers = [];
+      for (const file of filesToProcess) {
         if (file.parsedTransactions) {
-          // Already parsed by the backend API
-          fileParsers.push(Promise.resolve(file.parsedTransactions));
+          fileParsers.push(Promise.resolve(
+            file.parsedTransactions.map(tx => ({ ...tx, sourceFile: file.name }))
+          ));
         } else if (file.rawText) {
-          // Local CSV parsing
-          fileParsers.push(parseCSVFile(file.rawText, accountType));
+          fileParsers.push(
+            parseCSVFile(file.rawText, accountType).then(txs =>
+              txs.map(tx => ({ ...tx, sourceFile: file.name }))
+            )
+          );
         }
       }
 
       const results = await Promise.all(fileParsers);
-      allRawTransactions = results.flat();
+      const allRawTransactions = results.flat();
 
       const userRules = await loadUserRules();
 
       setMonths(prevMonths => {
         const existingTransactions = prevMonths.flatMap(m => m.transactions);
-        const existingSignatures = new Set(
+
+        // Secondary row-level deduplication (just in case)
+        const existingRowSignatures = new Set(
           existingTransactions.map(t => `${t.date}|${t.amount}|${t.description.trim()}`)
         );
 
         const newUniqueTransactions = allRawTransactions.filter(t => {
           const sig = `${t.date}|${t.amount}|${t.description.trim()}`;
-          return !existingSignatures.has(sig);
+          return !existingRowSignatures.has(sig);
         });
 
         if (newUniqueTransactions.length === 0) {
@@ -137,6 +173,8 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
         return monthData;
       });
 
+      setProcessedFileSignatures(prev => [...prev, ...newSigs]);
+
     } catch (err) {
       console.error('File import error:', err);
       const msg = err instanceof Error ? err.message : 'Unknown error parsing file';
@@ -144,14 +182,18 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, [selectedMonthKey]);
+  }, [selectedMonthKey, isDemoMode, processedFileSignatures]);
 
   const clearData = useCallback(async () => {
     setMonths([]);
     setSelectedMonthKey(null);
     setError(null);
+    setProcessedFileSignatures([]);
+    setIsDemoMode(false);
     await AsyncStorage.removeItem('finance_months');
     await AsyncStorage.removeItem('finance_selected_month');
+    await AsyncStorage.removeItem('finance_processed_sigs');
+    await AsyncStorage.removeItem('finance_is_demo_mode');
   }, []);
 
   const updateCategory = useCallback(async (transactionId: string, newCategory: string, learn: boolean) => {

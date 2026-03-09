@@ -1,16 +1,27 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system';
 import { useFinance } from '../../context/FinanceContext';
 import { useAppTheme, AppTheme } from '../../styles/theme';
-import { getWorkingParsEndpoint } from '../../config/api';
+import { PDF_PARSE_ENDPOINT } from '../../config/api';
 
 export function FileUpload() {
     const { loadFiles, darkMode, isDemoMode, setIsDemoMode, clearData, setSelectedTimeframe } = useFinance();
     const theme = useAppTheme(darkMode === 'on' ? 'dark' : undefined);
     const styles = getStyles(theme);
     const [isParsing, setIsParsing] = React.useState(false);
+
+    const handleReset = () => {
+        Alert.alert(
+            'Reset Data',
+            'This will permanently delete all uploaded transactions and categories. Are you sure?',
+            [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Reset', style: 'destructive', onPress: clearData }
+            ]
+        );
+    };
 
     const handleAddFiles = async () => {
         try {
@@ -42,10 +53,9 @@ export function FileUpload() {
                     type: 'application/pdf',
                 } as any);
 
-                const endpoint = await getWorkingParsEndpoint();
-                console.log(`Sending ${asset.name} to: ${endpoint}`);
+                console.log(`Sending ${asset.name} to: ${PDF_PARSE_ENDPOINT}`);
 
-                const response = await fetch(endpoint, {
+                const response = await fetch(PDF_PARSE_ENDPOINT, {
                     method: 'POST',
                     body: formData,
                     headers: {
@@ -64,6 +74,7 @@ export function FileUpload() {
                 if (json.success && json.transactions) {
                     inputFiles.push({
                         name: asset.name,
+                        size: asset.size,
                         parsedTransactions: json.transactions,
                     });
                 } else {
@@ -75,16 +86,12 @@ export function FileUpload() {
                 const rawText = await FileSystem.readAsStringAsync(asset.uri, { encoding: 'utf8' });
                 inputFiles.push({
                     name: asset.name,
+                    size: asset.size,
                     rawText
                 });
             }
 
             if (inputFiles.length > 0) {
-                // If we're in demo mode, clear the demo data first
-                if (isDemoMode) {
-                    await clearData();
-                    setIsDemoMode(false);
-                }
                 console.log('Loading files into context...');
                 await loadFiles(inputFiles, 'card');
                 // Auto-switch to 1Y so all uploaded transactions are visible
@@ -115,7 +122,13 @@ export function FileUpload() {
                         {isParsing ? 'Parsing...' : 'Upload Statements'}
                     </Text>
                 </TouchableOpacity>
-
+                <TouchableOpacity
+                    style={[styles.pill, isParsing && styles.pillDisabled]}
+                    onPress={handleReset}
+                    disabled={isParsing}
+                >
+                    <Text style={styles.pillText}>Reset</Text>
+                </TouchableOpacity>
             </View>
         </View>
     );

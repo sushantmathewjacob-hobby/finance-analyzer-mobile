@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActionSheetIOS, Alert } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ActionSheetIOS, Alert } from 'react-native';
 import type { CategorizedTransaction } from '../../types';
 import { UNCATEGORIZED_COLOR, CATEGORY_RULES } from '../../constants/categories';
 import { CategoryIcon } from '../CategoryIcon/CategoryIcon';
@@ -73,6 +73,8 @@ export function TransactionTable({ transactions }: Props) {
         );
     };
 
+    const sorted = [...transactions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
     return (
         <View style={styles.container}>
             <View style={styles.headerRow}>
@@ -80,13 +82,14 @@ export function TransactionTable({ transactions }: Props) {
                 <Text style={styles.count}>{transactions.length} items</Text>
             </View>
 
-            <FlatList
-                data={[...transactions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())}
-                keyExtractor={t => t.id}
-                renderItem={renderItem}
-                scrollEnabled={false}
-                ItemSeparatorComponent={() => <View style={styles.separator} />}
-            />
+            <View style={styles.rowsContainer}>
+                {sorted.map((item, index) => (
+                    <View key={item.id}>
+                        {renderItem({ item })}
+                        {index < sorted.length - 1 && <View style={styles.separator} />}
+                    </View>
+                ))}
+            </View>
         </View>
     );
 }
@@ -94,14 +97,21 @@ export function TransactionTable({ transactions }: Props) {
 const getStyles = (theme: AppTheme) => StyleSheet.create({
     container: {
         backgroundColor: 'transparent',
-        paddingHorizontal: theme.spacing.lg,
+        paddingHorizontal: 0,
         marginBottom: theme.spacing.xl,
+    },
+    rowsContainer: {
+        backgroundColor: theme.colors.surface,
+        borderRadius: theme.radii.xl,
+        paddingHorizontal: theme.spacing.lg,
+        ...theme.shadows.sm,
     },
     headerRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'baseline',
         marginBottom: theme.spacing.md,
+        paddingHorizontal: theme.spacing.lg,
     },
     title: {
         ...theme.typography.title2,

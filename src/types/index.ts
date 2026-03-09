@@ -4,6 +4,7 @@ export interface RawTransaction {
   description: string;
   amount: number;
   category?: string;
+  sourceFile?: string;
 }
 
 export interface CategorizedTransaction extends RawTransaction {
