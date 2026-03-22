@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Switch, TextInput, Alert, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -108,7 +109,7 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
 
     return (
         <Modal animationType="slide" transparent={false} visible={visible} onRequestClose={onClose}>
-            <View style={styles.container}>
+            <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
                 {/* Header */}
                 <View style={styles.header}>
                     <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
@@ -186,6 +187,14 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
                             theme={theme}
                         />
                         <Divider theme={theme} />
+                        <Row
+                            label="Dark Mode"
+                            hasSwitch
+                            value={darkMode === 'on'}
+                            onToggle={(v: boolean) => setDarkMode(v ? 'on' : 'automatic')}
+                            theme={theme}
+                        />
+                        <Divider theme={theme} />
                         <Row label="Demo mode" onPress={handleLoadDemoData} isLink theme={theme} />
                         <Divider theme={theme} />
                         <Row label="Reset" onPress={handleReset} isLink theme={theme} />
@@ -216,7 +225,7 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
 
                     <View style={{ height: 60 }} />
                 </ScrollView>
-            </View>
+            </SafeAreaView>
         </Modal>
     );
 }
