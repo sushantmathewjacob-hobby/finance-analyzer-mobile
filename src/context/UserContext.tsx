@@ -52,6 +52,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
                     lastName: session.user.user_metadata?.lastName || '',
                     email: session.user.email || '',
                     phone: session.user.user_metadata?.phone || '',
+                    dateOfBirth: session.user.user_metadata?.dateOfBirth || '',
                 });
             } else {
                 setUserProfile(null);
