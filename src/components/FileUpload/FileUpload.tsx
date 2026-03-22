@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Alert, ScrollView } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system';
 import { useFinance } from '../../context/FinanceContext';
@@ -108,12 +108,23 @@ export function FileUpload() {
 
     return (
         <View style={styles.container}>
-            <View style={styles.ribbon}>
+            <ScrollView 
+                horizontal 
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.ribbon}
+            >
                 <TouchableOpacity
                     style={activeTab === 'spending' ? styles.pillActive : styles.pill}
                     onPress={() => setActiveTab('spending')}
                 >
                     <Text style={activeTab === 'spending' ? styles.pillActiveText : styles.pillText}>Spending</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                    style={activeTab === 'transactions' ? styles.pillActive : styles.pill}
+                    onPress={() => setActiveTab('transactions')}
+                >
+                    <Text style={activeTab === 'transactions' ? styles.pillActiveText : styles.pillText}>Transactions</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -127,20 +138,13 @@ export function FileUpload() {
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                    style={activeTab === 'transactions' ? styles.pillActive : styles.pill}
-                    onPress={() => setActiveTab('transactions')}
-                >
-                    <Text style={activeTab === 'transactions' ? styles.pillActiveText : styles.pillText}>Transactions</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
                     style={[styles.pill, isParsing && styles.pillDisabled]}
                     onPress={handleReset}
                     disabled={isParsing}
                 >
                     <Text style={styles.pillText}>Reset</Text>
                 </TouchableOpacity>
-            </View>
+            </ScrollView>
         </View>
     );
 }
@@ -149,26 +153,26 @@ const getStyles = (theme: AppTheme) => StyleSheet.create({
     container: {
         alignItems: 'center',
         paddingVertical: 12,
-        backgroundColor: theme.colors.background,
+        backgroundColor: 'transparent',
     },
     ribbon: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: theme.colors.surfaceHover,
-        borderRadius: 999,
-        padding: 4,
+        paddingHorizontal: theme.spacing.lg,
+        gap: 8,
     },
     pillActive: {
-        backgroundColor: theme.colors.background,
+        backgroundColor: 'rgba(255, 255, 255, 0.15)',
         paddingVertical: 8,
-        paddingHorizontal: 16,
+        paddingHorizontal: 20,
         borderRadius: 999,
-        ...theme.shadows.sm,
+        borderWidth: 1,
+        borderColor: 'rgba(255, 255, 255, 0.3)',
     },
     pillActiveText: {
-        color: theme.colors.textPrimary,
-        fontWeight: '600',
-        fontSize: 14,
+        color: '#FFFFFF',
+        fontWeight: '700',
+        fontSize: 16,
     },
     pill: {
         paddingVertical: 8,
@@ -176,9 +180,9 @@ const getStyles = (theme: AppTheme) => StyleSheet.create({
         borderRadius: 999,
     },
     pillText: {
-        color: theme.colors.textSecondary,
-        fontWeight: '500',
-        fontSize: 14,
+        color: 'rgba(255, 255, 255, 0.7)',
+        fontWeight: '600',
+        fontSize: 16,
     },
     pillDisabled: {
         opacity: 0.5,

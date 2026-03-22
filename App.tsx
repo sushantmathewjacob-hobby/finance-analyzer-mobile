@@ -13,6 +13,8 @@ import { FeedbackModal } from './src/components/Feedback/FeedbackModal';
 import { useAppTheme, AppTheme } from './src/styles/theme';
 import * as LocalAuthentication from 'expo-local-authentication';
 
+import { LinearGradient } from 'expo-linear-gradient';
+
 export function TopBar({ onOpenSettings, onOpenFeedback, darkMode }: { onOpenSettings: () => void, onOpenFeedback: () => void, darkMode: 'automatic' | 'on' }) {
   const theme = useAppTheme(darkMode === 'on' ? 'dark' : undefined);
   const styles = getStyles(theme);
@@ -20,13 +22,13 @@ export function TopBar({ onOpenSettings, onOpenFeedback, darkMode }: { onOpenSet
   return (
     <View style={styles.header}>
       <TouchableOpacity style={styles.iconButton} onPress={onOpenSettings}>
-        <Feather name="settings" size={22} color={theme.colors.textSecondary} />
+        <Feather name="settings" size={24} color="#FFFFFF" />
       </TouchableOpacity>
 
       <Text style={styles.title}>Leger</Text>
 
       <TouchableOpacity style={styles.iconButton} onPress={onOpenFeedback}>
-        <Feather name="message-square" size={22} color={theme.colors.textSecondary} />
+        <Feather name="message-square" size={24} color="#FFFFFF" />
       </TouchableOpacity>
     </View>
   );
@@ -90,19 +92,26 @@ function AppContent() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <StatusBar style="auto" />
-      <TopBar
-        onOpenSettings={() => setIsSettingsVisible(true)}
-        onOpenFeedback={() => setIsFeedbackVisible(true)}
-        darkMode={darkMode}
+    <View style={styles.appContainer}>
+      <StatusBar style="light" />
+      <LinearGradient
+        colors={['#0e8c4f', '#10B981', theme.colors.background]} // Vibrant modern greens fading into background
+        locations={[0, 0.25, 1]}
+        style={StyleSheet.absoluteFillObject}
       />
-      <FileUpload />
-      <Dashboard />
+      <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+        <TopBar
+          onOpenSettings={() => setIsSettingsVisible(true)}
+          onOpenFeedback={() => setIsFeedbackVisible(true)}
+          darkMode={darkMode}
+        />
+        <FileUpload />
+        <Dashboard />
 
-      <SettingsModal visible={isSettingsVisible} onClose={() => setIsSettingsVisible(false)} />
-      <FeedbackModal visible={isFeedbackVisible} onClose={() => setIsFeedbackVisible(false)} />
-    </SafeAreaView>
+        <SettingsModal visible={isSettingsVisible} onClose={() => setIsSettingsVisible(false)} />
+        <FeedbackModal visible={isFeedbackVisible} onClose={() => setIsFeedbackVisible(false)} />
+      </SafeAreaView>
+    </View>
   );
 }
 
@@ -119,9 +128,11 @@ export default function App() {
 }
 
 const getStyles = (theme: AppTheme) => StyleSheet.create({
+  appContainer: {
+    flex: 1,
+  },
   safeArea: {
     flex: 1,
-    backgroundColor: theme.colors.background,
   },
   header: {
     flexDirection: 'row',
@@ -129,23 +140,17 @@ const getStyles = (theme: AppTheme) => StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: theme.spacing.lg,
     paddingVertical: theme.spacing.sm,
-    backgroundColor: theme.colors.background,
+    backgroundColor: 'transparent',
   },
   iconButton: {
     padding: theme.spacing.xs,
   },
-  leftSpacer: {
-    flex: 1,
-  },
-  rightAction: {
-    flex: 1,
-    alignItems: 'flex-end',
-  },
   title: {
     ...theme.typography.title1,
-    fontWeight: '700',
+    fontWeight: '800', // bolder like Copilot
+    fontSize: 28,
     letterSpacing: -0.5,
-    color: theme.colors.textPrimary,
+    color: '#FFFFFF',
     textAlign: 'center',
   },
   loadingContainer: {
