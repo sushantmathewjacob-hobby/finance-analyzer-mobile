@@ -25,6 +25,7 @@ type Intent =
     | 'TOP_CATEGORIES'
     | 'BIGGEST_TRANSACTION'
     | 'INCOME'
+    | 'AVERAGE_SPEND'
     | 'UNKNOWN';
 
 interface ParsedIntent {
@@ -66,8 +67,9 @@ function detectIntent(q: string): Intent {
     if (lq.match(/(most expensive|biggest|largest|highest)\s*(purchase|transaction|charge|buy)/)) return 'BIGGEST_TRANSACTION';
     if (lq.match(/top\s+categor/)) return 'TOP_CATEGORIES';
     if (lq.match(/(income|earned|made|salary|paycheck|deposit)/)) return 'INCOME';
-    if (lq.match(/(how much|spent?|spend|cost|paid|charged|expense)/)) return 'SPEND_CATEGORY';
+    if (lq.match(/(average|typical|mean)\s*(spend|cost|transaction|purchase)/)) return 'AVERAGE_SPEND';
     if (lq.match(/(total|sum|grand total)/)) return 'SPEND_TOTAL';
+    if (lq.match(/(how much|spent?|spend|cost|paid|charged|expense)/)) return 'SPEND_CATEGORY';
     return 'UNKNOWN';
 }
 
@@ -157,11 +159,17 @@ export function processChatQuery(query: string, months: MonthData[]): string {
         case 'SPEND_CATEGORY': {
             const cat = matchCategory(query, allCategories);
             if (!cat) {
+                // If they just asked "how much did I spend" with no recognizable category, they likely mean total.
+                if (query.length < 35 || query.toLowerCase().includes('total')) {
+                    const total = transactions.reduce((s, t) => s + Math.abs(t.amount), 0);
+                    return `Your total spend ${label} was **${formatCurrency(total)}** across ${transactions.length} transactions.`;
+                }
+
                 const top3 = allCategories
                     .map(c => ({ c, total: transactions.filter(t => t.category === c).reduce((s, t) => s + Math.abs(t.amount), 0) }))
                     .sort((a, b) => b.total - a.total).slice(0, 3)
                     .map(x => `${x.c} (${formatCurrency(x.total)})`);
-                return `I wasn't sure which category you meant. Your top categories ${label}: ${top3.join(', ')}.`;
+                return `I wasn't sure which category you meant. But your top categories ${label} were: ${top3.join(', ')}.`;
             }
             const spend = transactions.filter(t => t.category === cat).reduce((s, t) => s + Math.abs(t.amount), 0);
             const count = transactions.filter(t => t.category === cat).length;
@@ -183,6 +191,11 @@ export function processChatQuery(query: string, months: MonthData[]): string {
             const biggest = [...transactions].sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount))[0];
             const date = new Date(biggest.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
             return `Your biggest transaction ${label}: **${biggest.description}** for **${formatCurrency(Math.abs(biggest.amount))}** on ${date} (${biggest.category}).`;
+        }
+        case 'AVERAGE_SPEND': {
+            const total = transactions.reduce((s, t) => s + Math.abs(t.amount), 0);
+            const avg = transactions.length > 0 ? total / transactions.length : 0;
+            return `Your average transaction size ${label} was **${formatCurrency(avg)}** (from ${transactions.length} purchases).`;
         }
         case 'INCOME':
             return "I'm tracking expenses only — income and refunds are excluded from the current view.";

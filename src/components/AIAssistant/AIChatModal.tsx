@@ -4,6 +4,7 @@ import {
     FlatList, KeyboardAvoidingView, Platform, StyleSheet, ActivityIndicator, SafeAreaView,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useFinance } from '../../context/FinanceContext';
 import { useAppTheme, AppTheme } from '../../styles/theme';
 import { processChatQuery, generateId, ChatMessage } from '../../utils/chatLogic';
@@ -97,7 +98,12 @@ export function AIChatModal({ visible, onClose }: Props) {
             presentationStyle="fullScreen"
             onRequestClose={onClose}
         >
-            <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+            <SafeAreaView style={{ flex: 1 }}>
+                <LinearGradient
+                    colors={['#02341D', '#07824B', theme.colors.background, theme.colors.background]}
+                    locations={[0, 0.15, 0.4, 1]}
+                    style={StyleSheet.absoluteFillObject}
+                />
                 <KeyboardAvoidingView
                     style={{ flex: 1 }}
                     behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -115,7 +121,7 @@ export function AIChatModal({ visible, onClose }: Props) {
                                 </View>
                             </View>
                             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-                                <Feather name="x" size={22} color={theme.colors.textSecondary} />
+                                <Feather name="x" size={24} color="#FFFFFF" />
                             </TouchableOpacity>
                         </View>
 
@@ -172,7 +178,7 @@ export function AIChatModal({ visible, onClose }: Props) {
 const getStyles = (theme: AppTheme) => StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: theme.colors.background,
+        backgroundColor: 'transparent',
     },
     header: {
         flexDirection: 'row',
@@ -181,9 +187,7 @@ const getStyles = (theme: AppTheme) => StyleSheet.create({
         paddingHorizontal: 20,
         paddingTop: 12,
         paddingBottom: 16,
-        borderBottomWidth: 1,
-        borderBottomColor: theme.colors.border,
-        backgroundColor: theme.colors.background,
+        backgroundColor: 'transparent',
     },
     headerLeft: {
         flexDirection: 'row',
@@ -200,13 +204,13 @@ const getStyles = (theme: AppTheme) => StyleSheet.create({
     },
     headerTitle: {
         ...theme.typography.headline,
-        color: theme.colors.textPrimary,
+        color: '#FFFFFF',
         fontWeight: '700',
         letterSpacing: 1,
     },
     headerSub: {
         ...theme.typography.caption1,
-        color: theme.colors.textSecondary,
+        color: 'rgba(255, 255, 255, 0.8)',
     },
     closeBtn: {
         padding: 8,
@@ -282,20 +286,20 @@ const getStyles = (theme: AppTheme) => StyleSheet.create({
         paddingVertical: 12,
         paddingBottom: 12,
         borderTopWidth: 1,
-        borderTopColor: theme.colors.border,
-        backgroundColor: theme.colors.background,
+        borderTopColor: 'rgba(255, 255, 255, 0.2)',
+        backgroundColor: 'transparent',
         gap: 10,
     },
     input: {
         flex: 1,
         ...theme.typography.body,
-        color: theme.colors.textPrimary,
-        backgroundColor: theme.colors.surface,
+        color: '#FFFFFF',
+        backgroundColor: 'rgba(255, 255, 255, 0.15)',
         borderRadius: 24,
         paddingHorizontal: 18,
         paddingVertical: 12,
         borderWidth: 1,
-        borderColor: theme.colors.border,
+        borderColor: 'rgba(255, 255, 255, 0.3)',
     },
     sendBtn: {
         width: 44,
