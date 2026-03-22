@@ -51,6 +51,7 @@ export function RegisterScreen() {
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
     const [email, setEmail] = useState('');
+    const [phone, setPhone] = useState('');
     const [password, setPassword] = useState('');
     const [isLoading, setIsLoading] = useState(false);
 
@@ -69,7 +70,7 @@ export function RegisterScreen() {
                 const { error } = await supabase.auth.signUp({
                     email: email.trim(),
                     password,
-                    options: { data: { firstName: firstName.trim(), lastName: lastName.trim() } }
+                    options: { data: { firstName: firstName.trim(), lastName: lastName.trim(), phone: phone.trim() } }
                 });
                 if (error) throw error;
             } else {
@@ -113,6 +114,8 @@ export function RegisterScreen() {
                                         <Field label="Last Name" value={lastName} onChange={setLastName} placeholder="Smith" theme={theme} />
                                     </View>
                                 </View>
+                                
+                                <Field label="Phone Number (Optional)" value={phone} onChange={setPhone} placeholder="xxx-xxx-xxxx" keyboardType="phone-pad" theme={theme} />
                             </>
                         )}
 

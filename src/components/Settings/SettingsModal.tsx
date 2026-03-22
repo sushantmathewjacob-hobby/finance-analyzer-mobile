@@ -102,6 +102,8 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
                         {/* Profile fields — read-only, pre-filled from registration */}
                         <Row label="Email" valueText={userProfile?.email ?? email} theme={theme} />
                         <Divider theme={theme} />
+                        <Row label="Phone" valueText={userProfile?.phone || '—'} theme={theme} />
+                        <Divider theme={theme} />
 
                         {/* Security & data */}
                         <Row

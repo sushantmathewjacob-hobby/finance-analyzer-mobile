@@ -6,6 +6,7 @@ export interface UserProfile {
     firstName: string;
     lastName: string;
     email: string;
+    phone: string;
 }
 
 interface UserContextValue {
@@ -32,7 +33,8 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
                 setUserProfile({
                     firstName: session.user.user_metadata?.firstName || 'User',
                     lastName: session.user.user_metadata?.lastName || '',
-                    email: session.user.email || ''
+                    email: session.user.email || '',
+                    phone: session.user.user_metadata?.phone || '',
                 });
             }
             setIsUserLoaded(true);
@@ -45,7 +47,8 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
                 setUserProfile({
                     firstName: session.user.user_metadata?.firstName || 'User',
                     lastName: session.user.user_metadata?.lastName || '',
-                    email: session.user.email || ''
+                    email: session.user.email || '',
+                    phone: session.user.user_metadata?.phone || '',
                 });
             } else {
                 setUserProfile(null);
