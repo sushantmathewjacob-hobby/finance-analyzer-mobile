@@ -1,8 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
     Modal, View, Text, TextInput, TouchableOpacity,
-    FlatList, KeyboardAvoidingView, Platform, StyleSheet, ActivityIndicator, SafeAreaView,
+    FlatList, KeyboardAvoidingView, Platform, StyleSheet, ActivityIndicator,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFinance } from '../../context/FinanceContext';
