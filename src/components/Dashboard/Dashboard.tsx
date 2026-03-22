@@ -107,7 +107,7 @@ export function Dashboard() {
 
     return (
         <View style={{ flex: 1 }}>
-            <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
+            <ScrollView style={styles.container} contentContainerStyle={activeTab === 'spending' ? styles.contentContainer : styles.contentContainerTransactions}>
                 {months.length === 0 ? (
                     <View style={styles.emptyState}>
                         <Text style={styles.emptyText}>Tap 'Upload Statement' above to get started.</Text>
@@ -154,12 +154,12 @@ export function Dashboard() {
                         {activeTab === 'transactions' && (
                             <>
                                 {selectedCategory && (
-                                    <View style={{ marginBottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 }}>
-                                        <Text style={{ ...theme.typography.subhead, color: theme.colors.textSecondary }}>
-                                            Filtered by <Text style={{ color: theme.colors.textPrimary, fontWeight: '700' }}>{selectedCategory}</Text>
+                                    <View style={{ marginBottom: 8, marginTop: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: theme.spacing.lg }}>
+                                        <Text style={{ ...theme.typography.subhead, color: 'rgba(255, 255, 255, 0.8)' }}>
+                                            Filtered by <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{selectedCategory}</Text>
                                         </Text>
                                         <TouchableOpacity onPress={() => handleCategorySelect(selectedCategory)} style={{ padding: 4 }}>
-                                            <Text style={{ color: theme.colors.accent, fontWeight: '600' }}>Clear</Text>
+                                            <Text style={{ color: '#FFFFFF', fontWeight: '600' }}>Clear</Text>
                                         </TouchableOpacity>
                                     </View>
                                 )}
@@ -191,6 +191,10 @@ const getStyles = (theme: AppTheme) => StyleSheet.create({
     },
     contentContainer: {
         padding: theme.spacing.lg,
+        paddingBottom: theme.spacing.xxl,
+    },
+    contentContainerTransactions: {
+        paddingTop: theme.spacing.lg,
         paddingBottom: theme.spacing.xxl,
     },
     emptyState: {

@@ -102,9 +102,7 @@ const getStyles = (theme: AppTheme) => StyleSheet.create({
     },
     rowsContainer: {
         backgroundColor: theme.colors.surface,
-        borderRadius: theme.radii.xl,
         paddingHorizontal: theme.spacing.lg,
-        ...theme.shadows.sm,
     },
     headerRow: {
         flexDirection: 'row',
@@ -115,10 +113,11 @@ const getStyles = (theme: AppTheme) => StyleSheet.create({
     },
     title: {
         ...theme.typography.title2,
+        color: '#FFFFFF',
     },
     count: {
         ...theme.typography.subhead,
-        color: theme.colors.textSecondary,
+        color: 'rgba(255, 255, 255, 0.8)',
     },
     row: {
         flexDirection: 'row',
