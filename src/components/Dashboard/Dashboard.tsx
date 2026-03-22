@@ -11,7 +11,7 @@ import { useAppTheme, AppTheme } from '../../styles/theme';
 import { getColorForCategory } from '../../utils/aggregator';
 
 export function Dashboard() {
-    const { months, darkMode, selectedTimeframe, activeTab } = useFinance();
+    const { months, darkMode, selectedTimeframe, activeTab, setActiveTab } = useFinance();
     const theme = useAppTheme(darkMode === 'on' ? 'dark' : undefined);
     const styles = getStyles(theme);
 
@@ -19,8 +19,13 @@ export function Dashboard() {
     const [isAIOpen, setIsAIOpen] = React.useState(false);
 
     const handleCategorySelect = React.useCallback((category: string) => {
-        setSelectedCategory(prev => (prev === category ? null : category));
-    }, []);
+        if (selectedCategory === category) {
+            setSelectedCategory(null);
+        } else {
+            setSelectedCategory(category);
+            setActiveTab('transactions');
+        }
+    }, [selectedCategory, setActiveTab]);
 
     // Use the latest transaction date in the data as the reference point for MTD/YTD/4W/3M/1Y
     // This ensures filters work correctly even when viewing older uploaded statements
