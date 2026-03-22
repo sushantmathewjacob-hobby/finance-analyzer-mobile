@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, TextInput, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import * as MailComposer from 'expo-mail-composer';
 import { useAppTheme, AppTheme } from '../../styles/theme';
+import { API_BASE_URL } from '../../config/api';
 
 export function FeedbackModal({ visible, onClose }: { visible: boolean, onClose: () => void }) {
     const theme = useAppTheme();
@@ -15,21 +15,23 @@ export function FeedbackModal({ visible, onClose }: { visible: boolean, onClose:
             return;
         }
 
-        const isAvailable = await MailComposer.isAvailableAsync();
-        if (isAvailable) {
-            try {
-                await MailComposer.composeAsync({
-                    recipients: ['sushantmathewjacob@gmail.com'],
-                    subject: 'Leger App Feedback',
-                    body: message,
-                });
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/feedback`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: message.trim() })
+            });
+            
+            if (response.ok) {
                 setMessage('');
                 onClose();
-            } catch (err) {
-                console.error("Mail composer error", err);
+                Alert.alert("Thank you!", "Your feedback has been submitted successfully.");
+            } else {
+                Alert.alert("Error", "Failed to send feedback. Please try again later.");
             }
-        } else {
-            Alert.alert("Mail Not Configured", "Please configure the Apple Mail app on your device to send feedback.");
+        } catch (err) {
+            console.error("Feedback error", err);
+            Alert.alert("Network Error", "Could not connect to the server.");
         }
     };
 
@@ -65,7 +67,7 @@ export function FeedbackModal({ visible, onClose }: { visible: boolean, onClose:
 const getStyles = (theme: AppTheme) => StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#030816',
+        backgroundColor: theme.colors.background,
     },
     header: {
         flexDirection: 'row',
@@ -76,7 +78,7 @@ const getStyles = (theme: AppTheme) => StyleSheet.create({
         paddingBottom: 16,
         borderBottomWidth: 1,
         borderBottomColor: theme.colors.border,
-        backgroundColor: '#030816',
+        backgroundColor: theme.colors.background,
     },
     headerTitle: {
         ...theme.typography.headline,
