@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Switch, TextInput, Alert, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
 import { useFinance } from '../../context/FinanceContext';
@@ -109,15 +110,21 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
 
     return (
         <Modal animationType="slide" transparent={false} visible={visible} onRequestClose={onClose}>
-            <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-                {/* Header */}
-                <View style={styles.header}>
-                    <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                        <Feather name="x" size={24} color={theme.colors.textPrimary} />
-                    </TouchableOpacity>
-                    <Text style={styles.headerTitle}>Settings</Text>
-                    <View style={{ width: 24 }} />
-                </View>
+            <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+                <LinearGradient
+                    colors={['#02341D', '#07824B', theme.colors.background, theme.colors.background]}
+                    locations={[0, 0.15, 0.4, 1]}
+                    style={StyleSheet.absoluteFillObject}
+                />
+                <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+                    {/* Header */}
+                    <View style={styles.header}>
+                        <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                            <Feather name="x" size={24} color="#FFFFFF" />
+                        </TouchableOpacity>
+                        <Text style={styles.headerTitle}>Settings</Text>
+                        <View style={{ width: 24 }} />
+                    </View>
 
                 <ScrollView style={styles.scrollContent} contentContainerStyle={styles.scrollInner}>
 
@@ -127,9 +134,9 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
                         {userProfile && (
                             <TouchableOpacity onPress={() => isEditingProfile ? handleSaveProfile() : setIsEditingProfile(true)} disabled={isSavingProfile} style={{ marginTop: 16 }}>
                                 {isSavingProfile ? (
-                                    <ActivityIndicator size="small" color="#2979FF" />
+                                    <ActivityIndicator size="small" color="#34C759" />
                                 ) : (
-                                    <Text style={{ ...theme.typography.subhead, color: isEditingProfile ? '#FF3B30' : '#2979FF', fontWeight: '600' }}>
+                                    <Text style={{ ...theme.typography.subhead, color: isEditingProfile ? theme.colors.danger : '#34C759', fontWeight: '600' }}>
                                         {isEditingProfile ? 'Save' : 'Edit'}
                                     </Text>
                                 )}
@@ -156,7 +163,7 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
                                         <View style={{ alignItems: 'center', paddingVertical: 20 }}>
                                             <View style={{
                                                 width: 64, height: 64, borderRadius: 32,
-                                                backgroundColor: '#2979FF', alignItems: 'center', justifyContent: 'center', marginBottom: 10,
+                                                backgroundColor: '#34C759', alignItems: 'center', justifyContent: 'center', marginBottom: 10,
                                             }}>
                                                 <Text style={{ fontSize: 24, fontWeight: '700', color: '#fff' }}>
                                                     {userProfile.firstName[0]}{userProfile.lastName[0]}
@@ -226,6 +233,7 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
                     <View style={{ height: 60 }} />
                 </ScrollView>
             </SafeAreaView>
+            </View>
         </Modal>
     );
 }
@@ -234,7 +242,7 @@ function SectionLabel({ title, theme }: { title: string; theme: AppTheme }) {
     return (
         <Text style={{
             ...theme.typography.subhead,
-            color: '#64B5F6',
+            color: '#34C759',
             fontWeight: '600',
             marginLeft: 16,
             marginTop: 24,
@@ -312,23 +320,24 @@ function Row({ label, valueText, isLink, hasSwitch, value, onToggle, onPress, la
 const getStyles = (theme: AppTheme) => StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: theme.colors.background,
+        backgroundColor: 'transparent',
     },
     header: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
         paddingHorizontal: 16,
-        paddingTop: 60,
-        paddingBottom: 16,
-        borderBottomWidth: 1,
-        borderBottomColor: theme.colors.border,
-        backgroundColor: theme.colors.background,
+        paddingTop: 10,
+        paddingBottom: 40,
+        backgroundColor: 'transparent',
     },
     headerTitle: {
-        ...theme.typography.headline,
-        color: theme.colors.textPrimary,
-        fontWeight: '600',
+        ...theme.typography.title1,
+        fontFamily: 'Helvetica',
+        fontWeight: '800',
+        fontSize: 28,
+        letterSpacing: -0.5,
+        color: '#FFFFFF',
     },
     scrollContent: {
         flex: 1,
