@@ -1,10 +1,12 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { FinanceContextValue, MonthData, RawTransaction } from '../types';
+import type { FinanceContextValue, MonthData, RawTransaction, CategorizedTransaction } from '../types';
 import { parseCSVFile } from '../utils/csvParser';
 import { parsePDFFile } from '../utils/pdfParser';
 import { categorizeTransactions, learnRule, loadUserRules } from '../utils/smartCategorizer';
 import { aggregateByMonth } from '../utils/aggregator';
+import { supabase } from '../config/supabase';
+import { useUser } from './UserContext';
 
 export interface InputFile {
   name: string;
@@ -33,10 +35,14 @@ export interface NativeFinanceContextValue extends Omit<FinanceContextValue, 'lo
 const FinanceContext = createContext<NativeFinanceContextValue | null>(null);
 
 export function FinanceProvider({ children }: { children: ReactNode }) {
+  const { session } = useUser();
+  
   const [months, setMonths] = useState<MonthData[]>([]);
   const [selectedMonthKey, setSelectedMonthKey] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  
+  // App UI State
   const [isAppReady, setIsAppReady] = useState(false);
   const [requireFaceId, setRequireFaceIdState] = useState(false);
   const [darkMode, setDarkModeState] = useState<'automatic' | 'on'>('automatic');
@@ -55,12 +61,10 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     await AsyncStorage.setItem('finance_dark_mode', val);
   }, []);
 
+  // Load purely local preferences on Mount
   useEffect(() => {
-    async function loadData() {
+    async function loadLocalPrefs() {
       try {
-        const savedMonths = await AsyncStorage.getItem('finance_months');
-        if (savedMonths) setMonths(JSON.parse(savedMonths));
-
         const savedKey = await AsyncStorage.getItem('finance_selected_month');
         if (savedKey) setSelectedMonthKey(savedKey);
 
@@ -76,33 +80,84 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
         const savedSigs = await AsyncStorage.getItem('finance_processed_sigs');
         if (savedSigs) setProcessedFileSignatures(JSON.parse(savedSigs));
       } catch (e) {
-        console.error('Failed to load local data', e);
+        console.error('Failed to load local prefs', e);
       } finally {
         setIsAppReady(true);
       }
     }
-    loadData();
+    loadLocalPrefs();
   }, []);
 
+  // Sync Prefs
   useEffect(() => {
     if (!isAppReady) return;
-    AsyncStorage.setItem('finance_months', JSON.stringify(months)).catch(console.error);
-  }, [months, isAppReady]);
+    if (selectedMonthKey) AsyncStorage.setItem('finance_selected_month', selectedMonthKey);
+  }, [selectedMonthKey, isAppReady]);
 
   useEffect(() => {
     if (!isAppReady) return;
-    AsyncStorage.setItem('finance_is_demo_mode', isDemoMode ? 'true' : 'false').catch(console.error);
+    AsyncStorage.setItem('finance_is_demo_mode', isDemoMode ? 'true' : 'false');
   }, [isDemoMode, isAppReady]);
 
   useEffect(() => {
     if (!isAppReady) return;
-    AsyncStorage.setItem('finance_processed_sigs', JSON.stringify(processedFileSignatures)).catch(console.error);
+    AsyncStorage.setItem('finance_processed_sigs', JSON.stringify(processedFileSignatures));
   }, [processedFileSignatures, isAppReady]);
 
+  // Read from Supabase dynamically
+  const fetchTransactions = useCallback(async () => {
+    if (!session?.user?.id) {
+        setMonths([]);
+        return;
+    }
+    
+    setIsLoading(true);
+    const { data, error } = await supabase
+        .from('transactions')
+        .select('*')
+        .eq('user_id', session.user.id)
+        .order('date', { ascending: true });
+
+    if (error) {
+        console.error(error);
+        setError(error.message);
+        setIsLoading(false);
+        return;
+    }
+
+    const txns: CategorizedTransaction[] = data.map(dbTx => ({
+        id: dbTx.id,
+        date: dbTx.date,
+        amount: Number(dbTx.amount),
+        description: dbTx.description,
+        category: dbTx.category,
+        monthKey: dbTx.monthkey
+    }));
+
+    const aggregated = aggregateByMonth(txns);
+    setMonths(aggregated);
+    setIsLoading(false);
+
+    if (!selectedMonthKey && aggregated.length > 0) {
+        const actualMonths = aggregated.filter(m => m.monthKey !== 'MTD' && !m.monthKey.startsWith('YTD'));
+        if (actualMonths.length > 0) {
+            setSelectedMonthKey(actualMonths[actualMonths.length - 1].monthKey);
+        } else {
+            setSelectedMonthKey(aggregated[aggregated.length - 1].monthKey);
+        }
+    }
+  }, [session?.user?.id, selectedMonthKey]);
+
+  useEffect(() => {
+    if (isAppReady) {
+        fetchTransactions();
+    }
+  }, [isAppReady, fetchTransactions]);
+
   const loadFiles = useCallback(async (files: InputFile[], accountType: 'card' | 'bank') => {
+    if (!session?.user?.id) return;
     if (files.length === 0) return;
 
-    // Strict Demo Isolation: If we're in demo mode, clear everything before adding real data
     if (isDemoMode) {
       setMonths([]);
       setProcessedFileSignatures([]);
@@ -115,121 +170,92 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       const newSigs: string[] = [];
       const filesToProcess = files.filter(f => {
         const sig = `${f.name}_${f.size || 0}`;
-        if (processedFileSignatures.includes(sig)) {
-          console.log(`Skipping duplicate file: ${f.name}`);
-          return false;
-        }
+        if (processedFileSignatures.includes(sig)) return false;
         newSigs.push(sig);
         return true;
       });
 
       if (filesToProcess.length === 0) {
         setIsLoading(false);
-        return; // All files were duplicates
+        return;
       }
 
       const fileParsers = [];
       for (const file of filesToProcess) {
         if (file.parsedTransactions) {
-          fileParsers.push(Promise.resolve(
-            file.parsedTransactions.map(tx => ({ ...tx, sourceFile: file.name }))
-          ));
+          fileParsers.push(Promise.resolve(file.parsedTransactions.map(tx => ({ ...tx, sourceFile: file.name }))));
         } else if (file.rawText) {
-          fileParsers.push(
-            parseCSVFile(file.rawText, accountType).then(txs =>
-              txs.map(tx => ({ ...tx, sourceFile: file.name }))
-            )
-          );
+          fileParsers.push(parseCSVFile(file.rawText, accountType).then(txs => txs.map(tx => ({ ...tx, sourceFile: file.name }))));
         }
       }
 
       const results = await Promise.all(fileParsers);
       const allRawTransactions = results.flat();
+      if (allRawTransactions.length === 0) return;
 
       const userRules = await loadUserRules();
+      const categorized = categorizeTransactions(allRawTransactions, userRules);
 
-      setMonths(prevMonths => {
-        const existingTransactions = prevMonths.flatMap(m => m.transactions);
+      const payloads = categorized.map(t => ({
+        user_id: session.user.id,
+        date: t.date,
+        amount: t.amount,
+        description: t.description,
+        category: t.category,
+        monthkey: t.monthKey
+      }));
 
-        // Secondary row-level deduplication (just in case)
-        const existingRowSignatures = new Set(
-          existingTransactions.map(t => `${t.date}|${t.amount}|${t.description.trim()}`)
-        );
+      const { error: insertError } = await supabase
+        .from('transactions')
+        .upsert(payloads, { onConflict: 'user_id, date, amount, description', ignoreDuplicates: true });
 
-        const newUniqueTransactions = allRawTransactions.filter(t => {
-          const sig = `${t.date}|${t.amount}|${t.description.trim()}`;
-          return !existingRowSignatures.has(sig);
-        });
-
-        if (newUniqueTransactions.length === 0) {
-          return prevMonths;
-        }
-
-        const newCategorized = categorizeTransactions(newUniqueTransactions, userRules);
-        const finalTransactions = [...existingTransactions, ...newCategorized];
-        const monthData = aggregateByMonth(finalTransactions);
-
-        if (monthData.length > 0 && !selectedMonthKey) {
-          setTimeout(() => setSelectedMonthKey(monthData[monthData.length - 1].monthKey), 0);
-        }
-
-        return monthData;
-      });
+      if (insertError) throw insertError;
 
       setProcessedFileSignatures(prev => [...prev, ...newSigs]);
+      await fetchTransactions();
 
-    } catch (err) {
+    } catch (err: any) {
       console.error('File import error:', err);
-      const msg = err instanceof Error ? err.message : 'Unknown error parsing file';
-      setError(msg);
+      setError(err.message || 'Unknown error parsing file');
     } finally {
       setIsLoading(false);
     }
-  }, [selectedMonthKey, isDemoMode, processedFileSignatures]);
+  }, [session?.user?.id, fetchTransactions, isDemoMode, processedFileSignatures]);
 
   const clearData = useCallback(async () => {
+    if (!session?.user?.id) return;
+    setIsLoading(true);
+    await supabase.from('transactions').delete().eq('user_id', session.user.id);
+    
     setMonths([]);
     setSelectedMonthKey(null);
     setError(null);
     setProcessedFileSignatures([]);
     setIsDemoMode(false);
-    await AsyncStorage.removeItem('finance_months');
     await AsyncStorage.removeItem('finance_selected_month');
     await AsyncStorage.removeItem('finance_processed_sigs');
     await AsyncStorage.removeItem('finance_is_demo_mode');
-  }, []);
+    setIsLoading(false);
+  }, [session?.user?.id]);
 
   const updateCategory = useCallback(async (transactionId: string, newCategory: string, learn: boolean) => {
-    if (learn) {
-      const tx = months.flatMap(m => m.transactions).find(t => t.id === transactionId);
-      if (tx) {
-        await learnRule(tx.description, newCategory);
-      }
-    }
-
-    setMonths(prevMonths => {
-      let allTransactions = prevMonths.flatMap(m => m.transactions);
-      const targetTx = allTransactions.find(tx => tx.id === transactionId);
-      if (!targetTx) return prevMonths;
-
+    if (!session?.user?.id) return;
+    try {
       if (learn) {
-        allTransactions = allTransactions.map(tx => {
-          if (tx.id === transactionId || tx.description === targetTx.description) {
-            return { ...tx, category: newCategory };
-          }
-          return tx;
-        });
+        const { data: tx } = await supabase.from('transactions').select('description').eq('id', transactionId).single();
+        if (tx) {
+          await supabase.from('transactions').update({ category: newCategory }).eq('user_id', session.user.id).eq('description', tx.description);
+          await supabase.from('category_rules').upsert({ user_id: session.user.id, description_pattern: tx.description, category: newCategory }, { onConflict: 'user_id, description_pattern', ignoreDuplicates: false });
+        }
       } else {
-        allTransactions = allTransactions.map(tx =>
-          tx.id === transactionId ? { ...tx, category: newCategory } : tx
-        );
+        await supabase.from('transactions').update({ category: newCategory }).eq('id', transactionId);
       }
+      await fetchTransactions();
+    } catch (err) {
+      console.error('Update category error:', err);
+    }
+  }, [session?.user?.id, fetchTransactions]);
 
-      return aggregateByMonth(allTransactions);
-    });
-  }, [months]);
-
-  // Disable TS checking for strict provider typing mismatch due to loading files generic override
   // @ts-ignore
   return (
     <FinanceContext.Provider

@@ -1,61 +1,66 @@
-import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { supabase } from '../config/supabase';
+import type { User, Session } from '@supabase/supabase-js';
 
 export interface UserProfile {
     firstName: string;
     lastName: string;
-    dateOfBirth: string;   // YYYY-MM-DD
     email: string;
-    phone: string;
-    emailVerified: boolean;
-    registeredAt: string;  // ISO timestamp
 }
 
 interface UserContextValue {
+    user: User | null;
+    session: Session | null;
     userProfile: UserProfile | null;
     isUserLoaded: boolean;
-    saveUserProfile: (profile: UserProfile) => Promise<void>;
-    updateUserProfile: (partial: Partial<UserProfile>) => Promise<void>;
-    logout: () => void;
+    logout: () => Promise<void>;
 }
 
 const UserContext = createContext<UserContextValue | null>(null);
 
-const STORAGE_KEY = 'leger_user_profile';
-
 export function UserProvider({ children }: { children: React.ReactNode }) {
+    const [user, setUser] = useState<User | null>(null);
+    const [session, setSession] = useState<Session | null>(null);
     const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
     const [isUserLoaded, setIsUserLoaded] = useState(false);
 
     useEffect(() => {
-        AsyncStorage.getItem(STORAGE_KEY).then(raw => {
-            if (raw) {
-                try { setUserProfile(JSON.parse(raw)); } catch { /* ignore */ }
+        supabase.auth.getSession().then(({ data: { session } }) => {
+            setSession(session);
+            setUser(session?.user ?? null);
+            if (session?.user) {
+                setUserProfile({
+                    firstName: session.user.user_metadata?.firstName || 'User',
+                    lastName: session.user.user_metadata?.lastName || '',
+                    email: session.user.email || ''
+                });
             }
             setIsUserLoaded(true);
         });
-    }, []);
 
-    const saveUserProfile = useCallback(async (profile: UserProfile) => {
-        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
-        setUserProfile(profile);
-    }, []);
-
-    const updateUserProfile = useCallback(async (partial: Partial<UserProfile>) => {
-        setUserProfile(prev => {
-            if (!prev) return prev;
-            const updated = { ...prev, ...partial };
-            AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-            return updated;
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+            setSession(session);
+            setUser(session?.user ?? null);
+            if (session?.user) {
+                setUserProfile({
+                    firstName: session.user.user_metadata?.firstName || 'User',
+                    lastName: session.user.user_metadata?.lastName || '',
+                    email: session.user.email || ''
+                });
+            } else {
+                setUserProfile(null);
+            }
         });
+
+        return () => subscription.unsubscribe();
     }, []);
 
-    const logout = useCallback(() => {
-        setUserProfile(null); // clear session; profile stays in AsyncStorage for re-login
-    }, []);
+    const logout = async () => {
+        await supabase.auth.signOut();
+    };
 
     return (
-        <UserContext.Provider value={{ userProfile, isUserLoaded, saveUserProfile, updateUserProfile, logout }}>
+        <UserContext.Provider value={{ user, session, userProfile, isUserLoaded, logout }}>
             {children}
         </UserContext.Provider>
     );

@@ -94,12 +94,6 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
                                     <Text style={{ ...theme.typography.title2, color: theme.colors.textPrimary, fontWeight: '700' }}>
                                         {userProfile.firstName} {userProfile.lastName}
                                     </Text>
-                                    {userProfile.emailVerified && (
-                                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
-                                            <Feather name="check-circle" size={13} color="#4CAF50" />
-                                            <Text style={{ ...theme.typography.caption1, color: '#4CAF50' }}>Email verified</Text>
-                                        </View>
-                                    )}
                                 </View>
                                 <Divider theme={theme} />
                             </>
@@ -107,10 +101,6 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
 
                         {/* Profile fields — read-only, pre-filled from registration */}
                         <Row label="Email" valueText={userProfile?.email ?? email} theme={theme} />
-                        <Divider theme={theme} />
-                        <Row label="Phone" valueText={userProfile?.phone ?? '—'} theme={theme} />
-                        <Divider theme={theme} />
-                        <Row label="Date of Birth" valueText={userProfile?.dateOfBirth ?? '—'} theme={theme} />
                         <Divider theme={theme} />
 
                         {/* Security & data */}
