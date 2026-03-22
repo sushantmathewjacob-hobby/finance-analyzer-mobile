@@ -95,7 +95,7 @@ function AppContent() {
     <View style={styles.appContainer}>
       <StatusBar style="light" />
       <LinearGradient
-        colors={['#054F2C', '#0BA360', theme.colors.background, theme.colors.background]}
+        colors={['#02341D', '#07824B', theme.colors.background, theme.colors.background]}
         locations={[0, 0.15, 0.4, 1]} // Dark green top, blending to light green, fading out at 40% height
         style={StyleSheet.absoluteFillObject}
       />
@@ -147,6 +147,7 @@ const getStyles = (theme: AppTheme) => StyleSheet.create({
   },
   title: {
     ...theme.typography.title1,
+    fontFamily: 'Helvetica',
     fontWeight: '800', // bolder like Copilot
     fontSize: 28,
     letterSpacing: -0.5,
