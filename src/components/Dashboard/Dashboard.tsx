@@ -187,7 +187,7 @@ export function Dashboard() {
 const getStyles = (theme: AppTheme) => StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: theme.colors.background,
+        backgroundColor: 'transparent',
     },
     contentContainer: {
         padding: theme.spacing.lg,

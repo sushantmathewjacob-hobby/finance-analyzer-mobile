@@ -95,8 +95,8 @@ function AppContent() {
     <View style={styles.appContainer}>
       <StatusBar style="light" />
       <LinearGradient
-        colors={['#0e8c4f', '#10B981', theme.colors.background]} // Vibrant modern greens fading into background
-        locations={[0, 0.25, 1]}
+        colors={['#054F2C', '#0BA360', theme.colors.background, theme.colors.background]}
+        locations={[0, 0.15, 0.4, 1]} // Dark green top, blending to light green, fading out at 40% height
         style={StyleSheet.absoluteFillObject}
       />
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
