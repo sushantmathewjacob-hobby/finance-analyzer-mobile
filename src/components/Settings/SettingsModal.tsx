@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Switch, TextInput, Alert } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Switch, TextInput, Alert, ActivityIndicator } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -15,11 +15,48 @@ interface SettingsModalProps {
 
 export function SettingsModal({ visible, onClose }: SettingsModalProps) {
     const { loadFiles, clearData, requireFaceId, setRequireFaceId, months, darkMode, setDarkMode, isDemoMode, setIsDemoMode } = useFinance();
-    const { userProfile, logout } = useUser();
+    const { userProfile, logout, updateProfile } = useUser();
     const theme = useAppTheme(darkMode === 'on' ? 'dark' : undefined);
     const styles = getStyles(theme);
     const [isParsing, setIsParsing] = useState(false);
-    const [email, setEmail] = useState('');
+    
+    // Profile Editing State
+    const [isEditingProfile, setIsEditingProfile] = useState(false);
+    const [isSavingProfile, setIsSavingProfile] = useState(false);
+    const [editForm, setEditForm] = useState({
+        firstName: '',
+        lastName: '',
+        phone: '',
+        dateOfBirth: ''
+    });
+
+    useEffect(() => {
+        if (userProfile && visible && !isEditingProfile) {
+            setEditForm({
+                firstName: userProfile.firstName || '',
+                lastName: userProfile.lastName || '',
+                phone: userProfile.phone || '',
+                dateOfBirth: userProfile.dateOfBirth || ''
+            });
+        }
+    }, [userProfile, visible, isEditingProfile]);
+
+    const handleSaveProfile = async () => {
+        setIsSavingProfile(true);
+        try {
+            await updateProfile({
+                firstName: editForm.firstName.trim(),
+                lastName: editForm.lastName.trim(),
+                phone: editForm.phone.trim(),
+                dateOfBirth: editForm.dateOfBirth.trim()
+            });
+            setIsEditingProfile(false);
+        } catch (error: any) {
+            Alert.alert('Error', error.message || 'Failed to update profile.');
+        } finally {
+            setIsSavingProfile(false);
+        }
+    };
 
     const handleLoadDemoData = async () => {
         setIsParsing(true);
@@ -76,34 +113,61 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
                 <ScrollView style={styles.scrollContent} contentContainerStyle={styles.scrollInner}>
 
                     {/* Account — unified profile + settings */}
-                    <SectionLabel title="Account" theme={theme} />
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingRight: 16 }}>
+                        <SectionLabel title="Account" theme={theme} />
+                        {userProfile && (
+                            <TouchableOpacity onPress={() => isEditingProfile ? handleSaveProfile() : setIsEditingProfile(true)} disabled={isSavingProfile} style={{ marginTop: 16 }}>
+                                {isSavingProfile ? (
+                                    <ActivityIndicator size="small" color="#2979FF" />
+                                ) : (
+                                    <Text style={{ ...theme.typography.subhead, color: isEditingProfile ? '#FF3B30' : '#2979FF', fontWeight: '600' }}>
+                                        {isEditingProfile ? 'Save' : 'Edit'}
+                                    </Text>
+                                )}
+                            </TouchableOpacity>
+                        )}
+                    </View>
                     <View style={styles.card}>
 
-                        {/* Avatar + name header */}
                         {userProfile && (
                             <>
-                                <View style={{ alignItems: 'center', paddingVertical: 20 }}>
-                                    <View style={{
-                                        width: 64, height: 64, borderRadius: 32,
-                                        backgroundColor: '#2979FF', alignItems: 'center', justifyContent: 'center', marginBottom: 10,
-                                    }}>
-                                        <Text style={{ fontSize: 24, fontWeight: '700', color: '#fff' }}>
-                                            {userProfile.firstName[0]}{userProfile.lastName[0]}
-                                        </Text>
-                                    </View>
-                                    <Text style={{ ...theme.typography.title2, color: theme.colors.textPrimary, fontWeight: '700' }}>
-                                        {userProfile.firstName} {userProfile.lastName}
-                                    </Text>
-                                </View>
-                                <Divider theme={theme} />
+                                {isEditingProfile ? (
+                                    <>
+                                        <InputRow label="First Name" value={editForm.firstName} onChangeText={t => setEditForm(prev => ({...prev, firstName: t}))} theme={theme} autoCapitalize="words" />
+                                        <Divider theme={theme} />
+                                        <InputRow label="Last Name" value={editForm.lastName} onChangeText={t => setEditForm(prev => ({...prev, lastName: t}))} theme={theme} autoCapitalize="words" />
+                                        <Divider theme={theme} />
+                                        <InputRow label="Phone" value={editForm.phone} onChangeText={t => setEditForm(prev => ({...prev, phone: t}))} theme={theme} keyboardType="phone-pad" />
+                                        <Divider theme={theme} />
+                                        <InputRow label="DOB" value={editForm.dateOfBirth} onChangeText={t => setEditForm(prev => ({...prev, dateOfBirth: t}))} theme={theme} keyboardType="numbers-and-punctuation" />
+                                        <Divider theme={theme} />
+                                    </>
+                                ) : (
+                                    <>
+                                        <View style={{ alignItems: 'center', paddingVertical: 20 }}>
+                                            <View style={{
+                                                width: 64, height: 64, borderRadius: 32,
+                                                backgroundColor: '#2979FF', alignItems: 'center', justifyContent: 'center', marginBottom: 10,
+                                            }}>
+                                                <Text style={{ fontSize: 24, fontWeight: '700', color: '#fff' }}>
+                                                    {userProfile.firstName[0]}{userProfile.lastName[0]}
+                                                </Text>
+                                            </View>
+                                            <Text style={{ ...theme.typography.title2, color: theme.colors.textPrimary, fontWeight: '700' }}>
+                                                {userProfile.firstName} {userProfile.lastName}
+                                            </Text>
+                                        </View>
+                                        <Divider theme={theme} />
+                                        <Row label="Email" valueText={userProfile.email} theme={theme} />
+                                        <Divider theme={theme} />
+                                        <Row label="Phone" valueText={userProfile.phone || '—'} theme={theme} />
+                                        <Divider theme={theme} />
+                                        <Row label="DOB" valueText={userProfile.dateOfBirth || '—'} theme={theme} />
+                                        <Divider theme={theme} />
+                                    </>
+                                )}
                             </>
                         )}
-
-                        {/* Profile fields — read-only, pre-filled from registration */}
-                        <Row label="Email" valueText={userProfile?.email ?? email} theme={theme} />
-                        <Divider theme={theme} />
-                        <Row label="Phone" valueText={userProfile?.phone || '—'} theme={theme} />
-                        <Divider theme={theme} />
 
                         {/* Security & data */}
                         <Row
@@ -168,7 +232,21 @@ function Divider({ theme }: { theme: AppTheme }) {
     return <View style={{ height: 1, backgroundColor: theme.colors.border, marginLeft: 16 }} />;
 }
 
-function InputRow({ label, value, onChangeText, theme }: { label: string; value: string; onChangeText: (v: string) => void; theme: AppTheme }) {
+function InputRow({ 
+    label, 
+    value, 
+    onChangeText, 
+    theme, 
+    autoCapitalize = 'none', 
+    keyboardType = 'default' 
+}: { 
+    label: string; 
+    value: string; 
+    onChangeText: (v: string) => void; 
+    theme: AppTheme; 
+    autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+    keyboardType?: 'default' | 'email-address' | 'numeric' | 'phone-pad' | 'number-pad' | 'decimal-pad' | 'numbers-and-punctuation';
+}) {
     return (
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 16 }}>
             <Text style={{ ...theme.typography.body, color: theme.colors.textPrimary, marginRight: 16 }}>
@@ -177,11 +255,11 @@ function InputRow({ label, value, onChangeText, theme }: { label: string; value:
             <TextInput
                 value={value}
                 onChangeText={onChangeText}
-                placeholder="your@email.com"
+                placeholder=""
                 placeholderTextColor={theme.colors.textMuted}
                 style={{ ...theme.typography.subhead, color: theme.colors.textSecondary, flex: 1, textAlign: 'right' }}
-                autoCapitalize="none"
-                keyboardType="email-address"
+                autoCapitalize={autoCapitalize}
+                keyboardType={keyboardType}
             />
         </View>
     );

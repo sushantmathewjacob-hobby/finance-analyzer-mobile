@@ -7,6 +7,7 @@ export interface UserProfile {
     lastName: string;
     email: string;
     phone: string;
+    dateOfBirth?: string;
 }
 
 interface UserContextValue {
@@ -15,6 +16,7 @@ interface UserContextValue {
     userProfile: UserProfile | null;
     isUserLoaded: boolean;
     logout: () => Promise<void>;
+    updateProfile: (updates: Partial<UserProfile>) => Promise<void>;
 }
 
 const UserContext = createContext<UserContextValue | null>(null);
@@ -35,6 +37,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
                     lastName: session.user.user_metadata?.lastName || '',
                     email: session.user.email || '',
                     phone: session.user.user_metadata?.phone || '',
+                    dateOfBirth: session.user.user_metadata?.dateOfBirth || '',
                 });
             }
             setIsUserLoaded(true);
@@ -62,8 +65,19 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         await supabase.auth.signOut();
     };
 
+    const updateProfile = async (updates: Partial<UserProfile>) => {
+        const { error } = await supabase.auth.updateUser({
+            data: updates
+        });
+        if (error) {
+            console.error('Error updating profile:', error);
+            throw error;
+        }
+        setUserProfile(prev => prev ? { ...prev, ...updates } : null);
+    };
+
     return (
-        <UserContext.Provider value={{ user, session, userProfile, isUserLoaded, logout }}>
+        <UserContext.Provider value={{ user, session, userProfile, isUserLoaded, logout, updateProfile }}>
             {children}
         </UserContext.Provider>
     );
