@@ -30,6 +30,14 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
         dateOfBirth: ''
     });
 
+    const formatPhoneNumber = (val: string) => {
+        if (!val) return val;
+        const p = val.replace(/[^\d]/g, '');
+        if (p.length < 4) return p;
+        if (p.length < 7) return `${p.slice(0, 3)}-${p.slice(3)}`;
+        return `${p.slice(0, 3)}-${p.slice(3, 6)}-${p.slice(6, 10)}`;
+    };
+
     useEffect(() => {
         if (userProfile && visible && !isEditingProfile) {
             setEditForm({
@@ -137,7 +145,7 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
                                         <Divider theme={theme} />
                                         <InputRow label="Last Name" value={editForm.lastName} onChangeText={t => setEditForm(prev => ({...prev, lastName: t}))} theme={theme} autoCapitalize="words" />
                                         <Divider theme={theme} />
-                                        <InputRow label="Phone" value={editForm.phone} onChangeText={t => setEditForm(prev => ({...prev, phone: t}))} theme={theme} keyboardType="phone-pad" />
+                                        <InputRow label="Phone" value={editForm.phone} onChangeText={t => setEditForm(prev => ({...prev, phone: formatPhoneNumber(t)}))} theme={theme} keyboardType="phone-pad" maxLength={12} />
                                         <Divider theme={theme} />
                                         <InputRow label="DOB" value={editForm.dateOfBirth} onChangeText={t => setEditForm(prev => ({...prev, dateOfBirth: t}))} theme={theme} keyboardType="numbers-and-punctuation" />
                                         <Divider theme={theme} />
@@ -238,7 +246,8 @@ function InputRow({
     onChangeText, 
     theme, 
     autoCapitalize = 'none', 
-    keyboardType = 'default' 
+    keyboardType = 'default',
+    maxLength
 }: { 
     label: string; 
     value: string; 
@@ -246,6 +255,7 @@ function InputRow({
     theme: AppTheme; 
     autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
     keyboardType?: 'default' | 'email-address' | 'numeric' | 'phone-pad' | 'number-pad' | 'decimal-pad' | 'numbers-and-punctuation';
+    maxLength?: number;
 }) {
     return (
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 16 }}>
@@ -260,6 +270,7 @@ function InputRow({
                 style={{ ...theme.typography.subhead, color: theme.colors.textSecondary, flex: 1, textAlign: 'right' }}
                 autoCapitalize={autoCapitalize}
                 keyboardType={keyboardType}
+                maxLength={maxLength}
             />
         </View>
     );

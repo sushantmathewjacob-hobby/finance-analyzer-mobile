@@ -8,10 +8,10 @@ import { Feather } from '@expo/vector-icons';
 import { useAppTheme, AppTheme } from '../styles/theme';
 import { supabase } from '../config/supabase';
 
-function Field({ label, value, onChange, placeholder, keyboardType, autoCapitalize, secureTextEntry, theme }: {
+function Field({ label, value, onChange, placeholder, keyboardType, autoCapitalize, secureTextEntry, theme, maxLength }: {
     label: string; value: string; onChange: (v: string) => void;
     placeholder: string; keyboardType?: any; autoCapitalize?: any;
-    secureTextEntry?: boolean; theme: AppTheme;
+    secureTextEntry?: boolean; theme: AppTheme; maxLength?: number;
 }) {
     const s = fStyles(theme);
     return (
@@ -27,6 +27,7 @@ function Field({ label, value, onChange, placeholder, keyboardType, autoCapitali
                 autoCapitalize={autoCapitalize ?? 'words'}
                 autoCorrect={false}
                 secureTextEntry={secureTextEntry}
+                maxLength={maxLength}
             />
         </View>
     );
@@ -55,6 +56,14 @@ export function RegisterScreen() {
     const [dateOfBirth, setDateOfBirth] = useState('');
     const [password, setPassword] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+
+    const formatPhoneNumber = (val: string) => {
+        if (!val) return val;
+        const p = val.replace(/[^\d]/g, '');
+        if (p.length < 4) return p;
+        if (p.length < 7) return `${p.slice(0, 3)}-${p.slice(3)}`;
+        return `${p.slice(0, 3)}-${p.slice(3, 6)}-${p.slice(6, 10)}`;
+    };
 
     const handleAuth = async () => {
         if (!email.trim() || !password.trim()) {
@@ -116,7 +125,7 @@ export function RegisterScreen() {
                                     </View>
                                 </View>
                                 
-                                <Field label="Phone Number (Optional)" value={phone} onChange={setPhone} placeholder="xxx-xxx-xxxx" keyboardType="phone-pad" theme={theme} />
+                                <Field label="Phone Number (Optional)" value={phone} onChange={(val) => setPhone(formatPhoneNumber(val))} placeholder="xxx-xxx-xxxx" keyboardType="phone-pad" theme={theme} maxLength={12} />
 
                                 <Field label="Date of Birth" value={dateOfBirth} onChange={setDateOfBirth} placeholder="MM/DD/YYYY" keyboardType="numbers-and-punctuation" theme={theme} />
                             </>
