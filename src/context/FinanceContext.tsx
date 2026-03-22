@@ -26,6 +26,8 @@ export interface NativeFinanceContextValue extends Omit<FinanceContextValue, 'lo
   setSelectedTimeframe: (tf: Timeframe) => void;
   isDemoMode: boolean;
   setIsDemoMode: (v: boolean) => void;
+  activeTab: 'spending' | 'transactions';
+  setActiveTab: (tab: 'spending' | 'transactions') => void;
 }
 
 const FinanceContext = createContext<NativeFinanceContextValue | null>(null);
@@ -41,6 +43,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   const [selectedTimeframe, setSelectedTimeframe] = useState<Timeframe>('MTD');
   const [isDemoMode, setIsDemoMode] = useState(false);
   const [processedFileSignatures, setProcessedFileSignatures] = useState<string[]>([]);
+  const [activeTab, setActiveTab] = useState<'spending' | 'transactions'>('spending');
 
   const setRequireFaceId = useCallback(async (val: boolean) => {
     setRequireFaceIdState(val);
@@ -230,7 +233,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   // @ts-ignore
   return (
     <FinanceContext.Provider
-      value={{ months, selectedMonthKey, setSelectedMonthKey, loadFiles, clearData, updateCategory, isLoading, error, isAppReady, requireFaceId, setRequireFaceId, darkMode, setDarkMode, selectedTimeframe, setSelectedTimeframe, isDemoMode, setIsDemoMode }}
+      value={{ months, selectedMonthKey, setSelectedMonthKey, loadFiles, clearData, updateCategory, isLoading, error, isAppReady, requireFaceId, setRequireFaceId, darkMode, setDarkMode, selectedTimeframe, setSelectedTimeframe, isDemoMode, setIsDemoMode, activeTab, setActiveTab }}
     >
       {children}
     </FinanceContext.Provider>

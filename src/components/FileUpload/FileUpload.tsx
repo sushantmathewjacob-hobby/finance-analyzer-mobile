@@ -7,7 +7,7 @@ import { useAppTheme, AppTheme } from '../../styles/theme';
 import { PDF_PARSE_ENDPOINT } from '../../config/api';
 
 export function FileUpload() {
-    const { loadFiles, darkMode, isDemoMode, setIsDemoMode, clearData, setSelectedTimeframe } = useFinance();
+    const { loadFiles, darkMode, isDemoMode, setIsDemoMode, clearData, setSelectedTimeframe, activeTab, setActiveTab } = useFinance();
     const theme = useAppTheme(darkMode === 'on' ? 'dark' : undefined);
     const styles = getStyles(theme);
     const [isParsing, setIsParsing] = React.useState(false);
@@ -109,9 +109,12 @@ export function FileUpload() {
     return (
         <View style={styles.container}>
             <View style={styles.ribbon}>
-                <View style={styles.pillActive}>
-                    <Text style={styles.pillActiveText}>Spending</Text>
-                </View>
+                <TouchableOpacity
+                    style={activeTab === 'spending' ? styles.pillActive : styles.pill}
+                    onPress={() => setActiveTab('spending')}
+                >
+                    <Text style={activeTab === 'spending' ? styles.pillActiveText : styles.pillText}>Spending</Text>
+                </TouchableOpacity>
 
                 <TouchableOpacity
                     style={[styles.pill, isParsing && styles.pillDisabled]}
@@ -122,6 +125,14 @@ export function FileUpload() {
                         {isParsing ? 'Parsing...' : 'Upload Statements'}
                     </Text>
                 </TouchableOpacity>
+
+                <TouchableOpacity
+                    style={activeTab === 'transactions' ? styles.pillActive : styles.pill}
+                    onPress={() => setActiveTab('transactions')}
+                >
+                    <Text style={activeTab === 'transactions' ? styles.pillActiveText : styles.pillText}>Transactions</Text>
+                </TouchableOpacity>
+
                 <TouchableOpacity
                     style={[styles.pill, isParsing && styles.pillDisabled]}
                     onPress={handleReset}

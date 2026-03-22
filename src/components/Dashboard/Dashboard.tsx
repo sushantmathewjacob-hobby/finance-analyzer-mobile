@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { useFinance } from '../../context/FinanceContext';
 import { MonthSelector } from '../MonthSelector/MonthSelector';
 import { CategoryBarChart } from '../CategoryBarChart/CategoryBarChart';
@@ -11,7 +11,7 @@ import { useAppTheme, AppTheme } from '../../styles/theme';
 import { getColorForCategory } from '../../utils/aggregator';
 
 export function Dashboard() {
-    const { months, darkMode, selectedTimeframe } = useFinance();
+    const { months, darkMode, selectedTimeframe, activeTab } = useFinance();
     const theme = useAppTheme(darkMode === 'on' ? 'dark' : undefined);
     const styles = getStyles(theme);
 
@@ -111,38 +111,56 @@ export function Dashboard() {
                     <View style={styles.mainGrid}>
                         {/* Removed MonthSelector from Top */}
 
-                        <View style={[styles.card, { paddingBottom: 16 }]}>
-                            <View style={styles.heroSection}>
-                                <View style={styles.totalHero}>
-                                    <Text style={styles.totalLabel}>
-                                        {selectedCategory ? selectedCategory : 'Spend'}
-                                    </Text>
-                                    <Text style={styles.dateLabel}>
-                                        {timeframeLabel[selectedTimeframe]}
-                                    </Text>
-                                    <Text style={[styles.totalValue, { fontSize: 36, marginBottom: 8 }]}>
-                                        {formatCurrency(
-                                            selectedCategory
-                                                ? (groupedCategories.find(c => c.category === selectedCategory)?.totalSpend || 0)
-                                                : totalSpend
-                                        )}
-                                    </Text>
-                                    <View style={[styles.pillBox, { backgroundColor: 'rgba(52, 199, 89, 0.15)' }]}>
-                                        <Text style={[styles.pillText, { color: '#34C759' }]}>↘ 0.56%</Text>
+                        {activeTab === 'spending' && (
+                            <>
+                                <View style={[styles.card, { paddingBottom: 16 }]}>
+                                    <View style={styles.heroSection}>
+                                        <View style={styles.totalHero}>
+                                            <Text style={styles.totalLabel}>
+                                                {selectedCategory ? selectedCategory : 'Spend'}
+                                            </Text>
+                                            <Text style={styles.dateLabel}>
+                                                {timeframeLabel[selectedTimeframe]}
+                                            </Text>
+                                            <Text style={[styles.totalValue, { fontSize: 36, marginBottom: 8 }]}>
+                                                {formatCurrency(
+                                                    selectedCategory
+                                                        ? (groupedCategories.find(c => c.category === selectedCategory)?.totalSpend || 0)
+                                                        : totalSpend
+                                                )}
+                                            </Text>
+                                            <View style={[styles.pillBox, { backgroundColor: 'rgba(52, 199, 89, 0.15)' }]}>
+                                                <Text style={[styles.pillText, { color: '#34C759' }]}>↘ 0.56%</Text>
+                                            </View>
+                                        </View>
                                     </View>
+
+                                    <SpendingTrendChart transactions={filteredTransactions} timeframe={selectedTimeframe} />
                                 </View>
-                            </View>
 
-                            <SpendingTrendChart transactions={filteredTransactions} timeframe={selectedTimeframe} />
-                        </View>
+                                <CategoryBarChart
+                                    categories={groupedCategories}
+                                    selectedCategory={selectedCategory}
+                                    onSelectCategory={handleCategorySelect}
+                                />
+                            </>
+                        )}
 
-                        <CategoryBarChart
-                            categories={groupedCategories}
-                            selectedCategory={selectedCategory}
-                            onSelectCategory={handleCategorySelect}
-                        />
-
-                        <TransactionTable transactions={filteredTransactions} />
+                        {activeTab === 'transactions' && (
+                            <>
+                                {selectedCategory && (
+                                    <View style={{ marginBottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 }}>
+                                        <Text style={{ ...theme.typography.subhead, color: theme.colors.textSecondary }}>
+                                            Filtered by <Text style={{ color: theme.colors.textPrimary, fontWeight: '700' }}>{selectedCategory}</Text>
+                                        </Text>
+                                        <TouchableOpacity onPress={() => handleCategorySelect(selectedCategory)} style={{ padding: 4 }}>
+                                            <Text style={{ color: theme.colors.accent, fontWeight: '600' }}>Clear</Text>
+                                        </TouchableOpacity>
+                                    </View>
+                                )}
+                                <TransactionTable transactions={filteredTransactions} />
+                            </>
+                        )}
                     </View>
                 )}
             </ScrollView>
