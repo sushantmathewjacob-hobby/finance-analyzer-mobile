@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Switch, TextInput, Alert, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Sharing from 'expo-sharing';
@@ -20,6 +20,7 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
     const { userProfile, logout, updateProfile } = useUser();
     const theme = useAppTheme(darkMode === 'on' ? 'dark' : undefined);
     const styles = getStyles(theme);
+    const insets = useSafeAreaInsets();
     const [isParsing, setIsParsing] = useState(false);
     
     // Profile Editing State
@@ -116,7 +117,7 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
                     locations={[0, 0.15, 0.4, 1]}
                     style={StyleSheet.absoluteFillObject}
                 />
-                <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+                <View style={[styles.container, { paddingTop: insets.top || 59, paddingBottom: insets.bottom || 34 }]}>
                     {/* Header */}
                     <View style={styles.header}>
                         <TouchableOpacity onPress={onClose} hitSlop={{ top: 25, bottom: 25, left: 25, right: 25 }} style={{ padding: 4 }}>
@@ -232,7 +233,7 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
 
                     <View style={{ height: 60 }} />
                 </ScrollView>
-            </SafeAreaView>
+            </View>
             </View>
         </Modal>
     );
@@ -327,7 +328,7 @@ const getStyles = (theme: AppTheme) => StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'space-between',
         paddingHorizontal: 20,
-        paddingTop: 30, // Push it significantly down away from the Dynamic Island
+        paddingTop: 10,
         paddingBottom: 24,
         backgroundColor: 'transparent',
     },
