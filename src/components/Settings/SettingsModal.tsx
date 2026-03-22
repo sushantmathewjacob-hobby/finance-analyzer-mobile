@@ -119,11 +119,11 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
                 <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
                     {/* Header */}
                     <View style={styles.header}>
-                        <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                            <Feather name="x" size={24} color="#FFFFFF" />
+                        <TouchableOpacity onPress={onClose} hitSlop={{ top: 25, bottom: 25, left: 25, right: 25 }} style={{ padding: 4 }}>
+                            <Feather name="x" size={28} color="#FFFFFF" />
                         </TouchableOpacity>
                         <Text style={styles.headerTitle}>Settings</Text>
-                        <View style={{ width: 24 }} />
+                        <View style={{ width: 36 }} />
                     </View>
 
                 <ScrollView style={styles.scrollContent} contentContainerStyle={styles.scrollInner}>
@@ -326,9 +326,9 @@ const getStyles = (theme: AppTheme) => StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        paddingHorizontal: 16,
-        paddingTop: 10,
-        paddingBottom: 40,
+        paddingHorizontal: 20,
+        paddingTop: 30, // Push it significantly down away from the Dynamic Island
+        paddingBottom: 24,
         backgroundColor: 'transparent',
     },
     headerTitle: {
