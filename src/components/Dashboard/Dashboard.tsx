@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { useFinance } from '../../context/FinanceContext';
 import { MonthSelector } from '../MonthSelector/MonthSelector';
 import { CategoryBarChart } from '../CategoryBarChart/CategoryBarChart';
@@ -17,6 +17,27 @@ export function Dashboard() {
 
     const [selectedCategory, setSelectedCategory] = React.useState<string | null>(null);
     const [isAIOpen, setIsAIOpen] = React.useState(false);
+
+    const scrollRef = React.useRef<ScrollView>(null);
+    const { width } = useWindowDimensions();
+
+    // Sync external activeTab changes to physical scroll position
+    React.useEffect(() => {
+        if (scrollRef.current) {
+            scrollRef.current.scrollTo({
+                x: activeTab === 'spending' ? 0 : width,
+                animated: true,
+            });
+        }
+    }, [activeTab, width]);
+
+    const handleMomentumScrollEnd = (e: any) => {
+        const x = e.nativeEvent.contentOffset.x;
+        const newTab = x >= width / 2 ? 'transactions' : 'spending';
+        if (newTab !== activeTab) {
+            setActiveTab(newTab);
+        }
+    };
 
     const handleCategorySelect = React.useCallback((category: string) => {
         if (selectedCategory === category) {
@@ -107,68 +128,75 @@ export function Dashboard() {
 
     return (
         <View style={{ flex: 1 }}>
-            <ScrollView style={styles.container} contentContainerStyle={activeTab === 'spending' ? styles.contentContainer : styles.contentContainerTransactions}>
-                {months.length === 0 ? (
+            {months.length === 0 ? (
+                <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
                     <View style={styles.emptyState}>
                         <Text style={styles.emptyText}>Tap 'Upload Statement' above to get started.</Text>
                     </View>
-                ) : (
-                    <View style={styles.mainGrid}>
-                        {/* Removed MonthSelector from Top */}
-
-                        {activeTab === 'spending' && (
-                            <>
-                                <View style={[styles.card, { paddingBottom: 16 }]}>
-                                    <View style={styles.heroSection}>
-                                        <View style={styles.totalHero}>
-                                            <Text style={styles.totalLabel}>
-                                                {selectedCategory ? selectedCategory : 'Spend'}
-                                            </Text>
-                                            <Text style={styles.dateLabel}>
-                                                {timeframeLabel[selectedTimeframe]}
-                                            </Text>
-                                            <Text style={[styles.totalValue, { fontSize: 36, marginBottom: 8 }]}>
-                                                {formatCurrency(
-                                                    selectedCategory
-                                                        ? (groupedCategories.find(c => c.category === selectedCategory)?.totalSpend || 0)
-                                                        : totalSpend
-                                                )}
-                                            </Text>
-                                            <View style={[styles.pillBox, { backgroundColor: 'rgba(52, 199, 89, 0.15)' }]}>
-                                                <Text style={[styles.pillText, { color: '#34C759' }]}>↘ 0.56%</Text>
-                                            </View>
+                </ScrollView>
+            ) : (
+                <ScrollView 
+                    ref={scrollRef}
+                    horizontal 
+                    pagingEnabled 
+                    showsHorizontalScrollIndicator={false}
+                    onMomentumScrollEnd={handleMomentumScrollEnd}
+                    style={styles.container}
+                >
+                    {/* Page 1: Spending */}
+                    <ScrollView style={{ width }} contentContainerStyle={styles.contentContainer}>
+                        <View style={styles.mainGrid}>
+                            <View style={[styles.card, { paddingBottom: 16 }]}>
+                                <View style={styles.heroSection}>
+                                    <View style={styles.totalHero}>
+                                        <Text style={styles.totalLabel}>
+                                            {selectedCategory ? selectedCategory : 'Spend'}
+                                        </Text>
+                                        <Text style={styles.dateLabel}>
+                                            {timeframeLabel[selectedTimeframe]}
+                                        </Text>
+                                        <Text style={[styles.totalValue, { fontSize: 36, marginBottom: 8 }]}>
+                                            {formatCurrency(
+                                                selectedCategory
+                                                    ? (groupedCategories.find(c => c.category === selectedCategory)?.totalSpend || 0)
+                                                    : totalSpend
+                                            )}
+                                        </Text>
+                                        <View style={[styles.pillBox, { backgroundColor: 'rgba(52, 199, 89, 0.15)' }]}>
+                                            <Text style={[styles.pillText, { color: '#34C759' }]}>↘ 0.56%</Text>
                                         </View>
                                     </View>
-
-                                    <SpendingTrendChart transactions={filteredTransactions} timeframe={selectedTimeframe} />
                                 </View>
 
-                                <CategoryBarChart
-                                    categories={groupedCategories}
-                                    selectedCategory={selectedCategory}
-                                    onSelectCategory={handleCategorySelect}
-                                />
-                            </>
-                        )}
+                                <SpendingTrendChart transactions={filteredTransactions} timeframe={selectedTimeframe} />
+                            </View>
 
-                        {activeTab === 'transactions' && (
-                            <>
-                                {selectedCategory && (
-                                    <View style={{ marginBottom: 8, marginTop: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: theme.spacing.lg }}>
-                                        <Text style={{ ...theme.typography.subhead, color: 'rgba(255, 255, 255, 0.8)' }}>
-                                            Filtered by <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{selectedCategory}</Text>
-                                        </Text>
-                                        <TouchableOpacity onPress={() => handleCategorySelect(selectedCategory)} style={{ padding: 4 }}>
-                                            <Text style={{ color: '#FFFFFF', fontWeight: '600' }}>Clear</Text>
-                                        </TouchableOpacity>
-                                    </View>
-                                )}
-                                <TransactionTable transactions={filteredTransactions} />
-                            </>
-                        )}
-                    </View>
-                )}
-            </ScrollView>
+                            <CategoryBarChart
+                                categories={groupedCategories}
+                                selectedCategory={selectedCategory}
+                                onSelectCategory={handleCategorySelect}
+                            />
+                        </View>
+                    </ScrollView>
+
+                    {/* Page 2: Transactions */}
+                    <ScrollView style={{ width }} contentContainerStyle={styles.contentContainerTransactions}>
+                        <View style={styles.mainGrid}>
+                            {selectedCategory && (
+                                <View style={{ marginBottom: 8, marginTop: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: theme.spacing.lg }}>
+                                    <Text style={{ ...theme.typography.subhead, color: 'rgba(255, 255, 255, 0.8)' }}>
+                                        Filtered by <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{selectedCategory}</Text>
+                                    </Text>
+                                    <TouchableOpacity onPress={() => handleCategorySelect(selectedCategory)} style={{ padding: 4 }}>
+                                        <Text style={{ color: '#FFFFFF', fontWeight: '600' }}>Clear</Text>
+                                    </TouchableOpacity>
+                                </View>
+                            )}
+                            <TransactionTable transactions={filteredTransactions} />
+                        </View>
+                    </ScrollView>
+                </ScrollView>
+            )}
 
             <View style={styles.floatingSelectorContainer}>
                 <MonthSelector />
