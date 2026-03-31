@@ -4,49 +4,36 @@ import { Canvas, Path, Line, RoundedRect, DashPathEffect } from '@shopify/react-
 import { Skia, vec } from '@shopify/react-native-skia';
 import type { CategorizedTransaction } from '../../types';
 import { useAppTheme, AppTheme } from '../../styles/theme';
-import { useFinance, Timeframe } from '../../context/FinanceContext';
+import { useFinance } from '../../context/FinanceContext';
 
 interface Props {
     transactions: CategorizedTransaction[];
-    timeframe: Timeframe;
+    timeframe: string;
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
-function getBucketKey(date: Date, timeframe: Timeframe): string {
-    if (timeframe === 'MTD' || timeframe === '4W') {
-        // Daily bucket: YYYY-MM-DD
-        return date.toISOString().slice(0, 10);
+function getBucketKey(date: Date, timeframe: string): string {
+    if (timeframe.startsWith('YTD')) {
+        // YTD: Monthly bucket YYYY-MM
+        return date.toISOString().slice(0, 7);
     }
-    if (timeframe === '3M') {
-        // Weekly bucket: ISO week start (Monday)
-        const d = new Date(date);
-        d.setHours(0, 0, 0, 0);
-        const day = d.getDay(); // 0=Sun
-        const diff = day === 0 ? -6 : 1 - day; // shift to Monday
-        d.setDate(d.getDate() + diff);
-        return d.toISOString().slice(0, 10);
-    }
-    // 1Y / YTD: Monthly bucket
-    return date.toISOString().slice(0, 7); // YYYY-MM
+    // Normal Month / MTD: Daily bucket YYYY-MM-DD
+    return date.toISOString().slice(0, 10);
 }
 
-function formatBucketLabel(key: string, timeframe: Timeframe): string {
-    if (timeframe === 'MTD' || timeframe === '4W') {
-        // MM/DD
-        const [, m, d] = key.split('-');
-        return `${parseInt(m)}/${parseInt(d)}`;
+function formatBucketLabel(key: string, timeframe: string): string {
+    if (timeframe.startsWith('YTD')) {
+        // Monthly: Jan, Feb …
+        const [, m] = key.split('-');
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        return months[parseInt(m) - 1] ?? m;
     }
-    if (timeframe === '3M') {
-        // Week of M/D
-        const [, m, d] = key.split('-');
-        return `${parseInt(m)}/${parseInt(d)}`;
-    }
-    // Monthly: Jan, Feb …
-    const [, m] = key.split('-');
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return months[parseInt(m) - 1] ?? m;
+    // Daily: M/D
+    const [, m, d] = key.split('-');
+    return `${parseInt(m)}/${parseInt(d)}`;
 }
+
 
 // ── Component ──────────────────────────────────────────────────────────────
 

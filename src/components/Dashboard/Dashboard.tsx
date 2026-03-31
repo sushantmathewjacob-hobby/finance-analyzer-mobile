@@ -11,7 +11,7 @@ import { useAppTheme, AppTheme } from '../../styles/theme';
 import { getColorForCategory } from '../../utils/aggregator';
 
 export function Dashboard() {
-    const { months, darkMode, selectedTimeframe, activeTab, setActiveTab } = useFinance();
+    const { months, selectedMonthKey, darkMode, activeTab, setActiveTab } = useFinance();
     const theme = useAppTheme(darkMode === 'on' ? 'dark' : undefined);
     const styles = getStyles(theme);
 
@@ -48,87 +48,23 @@ export function Dashboard() {
         }
     }, [selectedCategory, setActiveTab]);
 
-    // Use the latest transaction date in the data as the reference point for MTD/YTD/4W/3M/1Y
-    // This ensures filters work correctly even when viewing older uploaded statements
-    const latestDate = React.useMemo(() => {
-        const all = months.flatMap(m => m.transactions);
-        if (all.length === 0) return new Date();
-        const timestamps = all.map(t => new Date(t.date).getTime()).filter(n => !isNaN(n));
-        return timestamps.length > 0 ? new Date(Math.max(...timestamps)) : new Date();
-    }, [months]);
-
-    // Compute the date cutoff for the selected timeframe, anchored to latestDate
-    const timeframeCutoff = React.useMemo(() => {
-        const now = latestDate;
-        switch (selectedTimeframe) {
-            case '4W': {
-                const d = new Date(now); d.setDate(d.getDate() - 28); return d;
-            }
-            case '3M': {
-                const d = new Date(now); d.setMonth(d.getMonth() - 3); return d;
-            }
-            case '1Y': {
-                const d = new Date(now); d.setFullYear(d.getFullYear() - 1); return d;
-            }
-            case 'MTD': {
-                return new Date(now.getFullYear(), now.getMonth(), 1);
-            }
-            case 'YTD': {
-                return new Date(now.getFullYear(), 0, 1);
-            }
-        }
-    }, [selectedTimeframe, latestDate]);
-
-
-    // Aggregate all transactions within the timeframe
-    const timeframeTransactions = React.useMemo(() => {
-        const all = months.flatMap(m => m.transactions);
-        return all.filter(t => {
-            try {
-                const txDate = new Date(t.date);
-                return !isNaN(txDate.getTime()) && txDate >= timeframeCutoff;
-            } catch { return false; }
-        });
-    }, [months, timeframeCutoff]);
-
-    // Re-compute category totals from the filtered transactions
-    const groupedCategories = React.useMemo(() => {
-        const map = new Map<string, { spend: number; count: number }>();
-        for (const t of timeframeTransactions) {
-            const cur = map.get(t.category) ?? { spend: 0, count: 0 };
-            map.set(t.category, { spend: cur.spend + Math.abs(t.amount), count: cur.count + 1 });
-        }
-        return Array.from(map.entries())
-            .map(([category, { spend, count }]) => ({
-                category,
-                totalSpend: spend,
-                transactionCount: count,
-                color: getColorForCategory(category),
-            }))
-            .sort((a, b) => b.totalSpend - a.totalSpend);
-    }, [timeframeTransactions]);
-
-    const totalSpend = React.useMemo(
-        () => timeframeTransactions.reduce((sum, t) => sum + Math.abs(t.amount), 0),
-        [timeframeTransactions]
+    const currentMonth = React.useMemo(
+        () => months.find(m => m.monthKey === selectedMonthKey),
+        [months, selectedMonthKey]
     );
 
     const filteredTransactions = React.useMemo(() => {
-        if (!selectedCategory) return timeframeTransactions;
-        return timeframeTransactions.filter(t => t.category === selectedCategory);
-    }, [timeframeTransactions, selectedCategory]);
-
-    const timeframeLabel: Record<string, string> = {
-        '4W': 'Last 4 Weeks', '3M': 'Last 3 Months', '1Y': 'Last 12 Months',
-        'MTD': 'Month to Date', 'YTD': 'Year to Date',
-    };
+        if (!currentMonth) return [];
+        if (!selectedCategory) return currentMonth.transactions;
+        return currentMonth.transactions.filter(t => t.category === selectedCategory);
+    }, [currentMonth, selectedCategory]);
 
     const formatCurrency = (val: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(val);
 
 
     return (
         <View style={{ flex: 1 }}>
-            {months.length === 0 ? (
+            {!currentMonth ? (
                 <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
                     <View style={styles.emptyState}>
                         <Text style={styles.emptyText}>Tap 'Upload Statement' above to get started.</Text>
@@ -153,13 +89,13 @@ export function Dashboard() {
                                             {selectedCategory ? selectedCategory : 'Spend'}
                                         </Text>
                                         <Text style={styles.dateLabel}>
-                                            {timeframeLabel[selectedTimeframe]}
+                                            {currentMonth.displayLabel}
                                         </Text>
                                         <Text style={[styles.totalValue, { fontSize: 36, marginBottom: 8 }]}>
                                             {formatCurrency(
                                                 selectedCategory
-                                                    ? (groupedCategories.find(c => c.category === selectedCategory)?.totalSpend || 0)
-                                                    : totalSpend
+                                                    ? (currentMonth.categories.find(c => c.category === selectedCategory)?.totalSpend || 0)
+                                                    : currentMonth.totalSpend
                                             )}
                                         </Text>
                                         <View style={[styles.pillBox, { backgroundColor: 'rgba(52, 199, 89, 0.15)' }]}>
@@ -168,11 +104,11 @@ export function Dashboard() {
                                     </View>
                                 </View>
 
-                                <SpendingTrendChart transactions={filteredTransactions} timeframe={selectedTimeframe} />
+                                <SpendingTrendChart transactions={filteredTransactions} timeframe={selectedMonthKey || ''} />
                             </View>
 
                             <CategoryBarChart
-                                categories={groupedCategories}
+                                categories={currentMonth.categories}
                                 selectedCategory={selectedCategory}
                                 onSelectCategory={handleCategorySelect}
                             />

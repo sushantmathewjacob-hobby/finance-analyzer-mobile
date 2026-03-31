@@ -15,8 +15,6 @@ export interface InputFile {
   parsedTransactions?: RawTransaction[];
 }
 
-export type Timeframe = '4W' | '3M' | '1Y' | 'MTD' | 'YTD';
-
 export interface NativeFinanceContextValue extends Omit<FinanceContextValue, 'loadFiles'> {
   loadFiles: (files: InputFile[], accountType: 'card' | 'bank') => Promise<void>;
   isAppReady: boolean;
@@ -24,8 +22,6 @@ export interface NativeFinanceContextValue extends Omit<FinanceContextValue, 'lo
   setRequireFaceId: (val: boolean) => void;
   darkMode: 'automatic' | 'on';
   setDarkMode: (val: 'automatic' | 'on') => void;
-  selectedTimeframe: Timeframe;
-  setSelectedTimeframe: (tf: Timeframe) => void;
   isDemoMode: boolean;
   setIsDemoMode: (v: boolean) => void;
   activeTab: 'spending' | 'transactions';
@@ -46,7 +42,6 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   const [isAppReady, setIsAppReady] = useState(false);
   const [requireFaceId, setRequireFaceIdState] = useState(false);
   const [darkMode, setDarkModeState] = useState<'automatic' | 'on'>('automatic');
-  const [selectedTimeframe, setSelectedTimeframe] = useState<Timeframe>('MTD');
   const [isDemoMode, setIsDemoMode] = useState(false);
   const [processedFileSignatures, setProcessedFileSignatures] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<'spending' | 'transactions'>('spending');
@@ -259,7 +254,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   // @ts-ignore
   return (
     <FinanceContext.Provider
-      value={{ months, selectedMonthKey, setSelectedMonthKey, loadFiles, clearData, updateCategory, isLoading, error, isAppReady, requireFaceId, setRequireFaceId, darkMode, setDarkMode, selectedTimeframe, setSelectedTimeframe, isDemoMode, setIsDemoMode, activeTab, setActiveTab }}
+      value={{ months, selectedMonthKey, setSelectedMonthKey, loadFiles, clearData, updateCategory, isLoading, error, isAppReady, requireFaceId, setRequireFaceId, darkMode, setDarkMode, isDemoMode, setIsDemoMode, activeTab, setActiveTab }}
     >
       {children}
     </FinanceContext.Provider>

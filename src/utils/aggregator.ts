@@ -60,5 +60,54 @@ export function aggregateByMonth(transactions: CategorizedTransaction[]): MonthD
 
   months.sort((a, b) => a.monthKey.localeCompare(b.monthKey));
 
+  if (transactions.length > 0) {
+    const validTxns = transactions.filter(t => t.amount < 0 && t.category !== 'Exclude / Transfer');
+    if (validTxns.length > 0) {
+      const latestTx = validTxns.reduce((latest, tx) => (new Date(tx.date) > new Date(latest.date) ? tx : latest), validTxns[0]);
+      const refDate = new Date(latestTx.date);
+      const refYear = refDate.getFullYear();
+      const refMonth = refDate.getMonth();
+
+      const mtdTxns = validTxns.filter(t => {
+        const d = new Date(t.date);
+        return d.getFullYear() === refYear && d.getMonth() === refMonth;
+      });
+
+      const ytdTxns = validTxns.filter(t => {
+        const d = new Date(t.date);
+        return d.getFullYear() === refYear;
+      });
+
+      const buildSyntheticMonth = (key: string, label: string, txns: CategorizedTransaction[]): MonthData => {
+        const categoryMap = new Map<string, { total: number; count: number }>();
+        for (const tx of txns) {
+          const entry = categoryMap.get(tx.category) || { total: 0, count: 0 };
+          entry.total += Math.abs(tx.amount);
+          entry.count += 1;
+          categoryMap.set(tx.category, entry);
+        }
+        const allCategories: CategorySummary[] = Array.from(categoryMap.entries())
+          .map(([category, data]) => ({
+            category,
+            totalSpend: Math.round(data.total * 100) / 100,
+            transactionCount: data.count,
+            color: getColorForCategory(category),
+          }))
+          .sort((a, b) => b.totalSpend - a.totalSpend);
+        const totalSpend = allCategories.reduce((sum, c) => sum + c.totalSpend, 0);
+        return {
+          monthKey: key,
+          displayLabel: label,
+          categories: allCategories.slice(0, 10),
+          transactions: txns,
+          totalSpend: Math.round(totalSpend * 100) / 100,
+        };
+      };
+
+      months.push(buildSyntheticMonth('MTD', 'MTD', mtdTxns));
+      months.push(buildSyntheticMonth('YTD', `YTD (${refYear})`, ytdTxns));
+    }
+  }
+
   return months;
 }

@@ -7,7 +7,7 @@ import { useAppTheme, AppTheme } from '../../styles/theme';
 import { PDF_PARSE_ENDPOINT } from '../../config/api';
 
 export function FileUpload() {
-    const { loadFiles, darkMode, isDemoMode, setIsDemoMode, clearData, setSelectedTimeframe, activeTab, setActiveTab } = useFinance();
+    const { loadFiles, darkMode, isDemoMode, setIsDemoMode, clearData, activeTab, setActiveTab } = useFinance();
     const theme = useAppTheme(darkMode === 'on' ? 'dark' : undefined);
     const styles = getStyles(theme);
     const [isParsing, setIsParsing] = React.useState(false);
@@ -94,8 +94,7 @@ export function FileUpload() {
             if (inputFiles.length > 0) {
                 console.log('Loading files into context...');
                 await loadFiles(inputFiles, 'card');
-                // Auto-switch to 1Y so all uploaded transactions are visible
-                setSelectedTimeframe('1Y');
+                // Context automatically selects latest month if previously unset
                 console.log('Files loaded successfully.');
             }
         } catch (err) {
