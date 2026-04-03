@@ -9,15 +9,15 @@ export function MonthSelector() {
     const styles = getStyles(theme);
     const scrollRef = useRef<ScrollView>(null);
 
-    // Filter out YTD from horizontal list if necessary? No, include it just like Web
-    if (months.length === 0) return null;
-
     useEffect(() => {
         // Simple auto-scroll trick to end if the list is mounted, since latest months are usually append
         setTimeout(() => {
             scrollRef.current?.scrollToEnd({ animated: false });
         }, 100);
     }, [months.length]);
+
+    // Filter out YTD from horizontal list if necessary? No, include it just like Web
+    if (months.length === 0) return null;
 
     return (
         <View style={styles.container}>
